@@ -140,11 +140,11 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 .keychain-photo.round{background-position:0 50%}
 .keychain-photo.rectangle{background-position:100% 50%}
 .keychain-product .product-picture:hover .keychain-photo{transform:scale(1.035)}
-.keychain-product .customisation{display:flex;width:100%;justify-content:center;text-align:center;padding:12px 8px;font-weight:800;font-size:14px;color:#191815;background:var(--gold-light);border-radius:8px;border:1px solid var(--gold-light);transition:background .2s,color .2s}
-.keychain-product .customisation:hover{background:var(--ink);border-color:var(--ink);color:white}
+.product .customisation{display:flex;margin-top:7px;width:100%;justify-content:center;text-align:center;padding:12px 8px;font-weight:800;font-size:14px;color:#191815;background:var(--gold-light);border-radius:8px;border:1px solid var(--gold-light);transition:background .2s,color .2s}
+.product .customisation:hover{background:var(--ink);border-color:var(--ink);color:white}
 .keychain-note{color:var(--muted);font-size:13px;margin:0 0 9px}
 @media(max-width:850px){.keychain-grid{gap:12px}}
-@media(max-width:480px){.keychain-product .product-meta{display:block}.keychain-product .price{margin-top:5px}.keychain-product .customisation{font-size:13px}}
+@media(max-width:480px){.keychain-product .product-meta{display:block}.keychain-product .price{margin-top:5px}.product .customisation{font-size:13px}}
 
 /* Additional product galleries. All product views are self-contained. */
 .keychain-photo{display:block}
@@ -173,6 +173,25 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 #quickAdd[hidden]{display:none!important}
 .quick-info .close-btn{z-index:4;border:1px solid #fff;box-shadow:0 2px 8px #0002}
 @media(max-width:480px){.gallery-viewer{padding:10px 10px 0;max-width:420px;width:100%;margin:auto}.gallery-stage{max-width:100%}.gallery-counter{font-size:11px}.gallery-thumbs{gap:4px}.quick-info{padding-top:13px}.gallery-thumb{font-size:10px}}
+
+
+/* Interactive model and original gallery share the existing product dialog. */
+.diyan-view-tabs{display:flex;gap:6px;padding:4px;background:#e7e4dc;border-radius:10px;margin-bottom:9px}
+.diyan-view-tabs button{flex:1;font-weight:800;font-size:13px;padding:9px 5px;border:0;border-radius:7px;color:var(--ink);background:transparent;cursor:pointer}
+.diyan-view-tabs button[aria-selected="true"]{background:var(--ink);color:white}
+.diyan-view-tabs button:focus-visible,.diyan-model-tools button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#diyanPhotoPane[hidden],#diyan3dPane[hidden],#diyan3dNotice[hidden]{display:none!important}
+.diyan-3d-stage{aspect-ratio:1;position:relative;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#faf8f4 0%,#e3e0d9 57%,#c5c0b7 100%)}
+.diyan-3d-stage::before{content:"";position:absolute;left:18%;right:18%;bottom:12%;height:9%;background:radial-gradient(ellipse,#322e2937 0%,transparent 72%);filter:blur(5px)}
+#diyan3dCanvas{position:relative;display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline-offset:-3px}
+#diyan3dCanvas:active{cursor:grabbing}
+.diyan-model-label{position:absolute;top:10px;left:10px;pointer-events:none;font-size:10px;text-transform:uppercase;font-weight:800;background:#ffffffda;color:#29251f;padding:6px 8px;border-radius:6px;letter-spacing:.04em}
+.diyan-model-tools{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.diyan-model-tools button{background:white;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;font-weight:800;min-height:36px;cursor:pointer}
+.diyan-model-tools button[aria-pressed="true"]{background:var(--ink);color:white}
+.diyan-model-hint{color:var(--muted);font-size:12px;line-height:1.35;margin:7px 1px 0}
+#diyan3dNotice{font-size:12px;color:#794029;padding:6px 0}
+@media(max-width:480px){.diyan-view-tabs button{font-size:12px}.diyan-model-tools button{font-size:11px;padding:7px 9px}.diyan-3d-stage{aspect-ratio:1}}
 
 </style>
 </head>
@@ -240,24 +259,28 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 <div class="section-head"><div><p class="eyebrow">Make it yours</p><h2>Popular products.</h2><p class="sample-note">Product images are design inspiration.</p></div></div>
 <div class="products">
 <article class="product">
-<button class="product-picture" onclick="openProduct('Custom T-Shirt','tshirt')" aria-label="Preview Custom T-Shirt"><span class="photo tshirt"></span><span class="photo-tag">CUSTOM PRINT</span><span class="gallery-badge">5 views</span><span class="quick-view" aria-hidden="true">+</span></button>
+<button class="product-picture" onclick="openProduct('Custom T-Shirt','tshirt')" aria-label="Preview Custom T-Shirt"><span class="photo tshirt"></span><span class="photo-tag">CUSTOM PRINT</span><span class="gallery-badge">5 views · 3D</span><span class="quick-view" aria-hidden="true">+</span></button>
 <div class="product-meta"><div><h3>Custom T-Shirt</h3><p class="sub">Personalized apparel</p></div><p class="price" id="price-tshirt">Starting ₹299</p></div>
 <button class="add" onclick="addCart('Custom T-Shirt')">Add to Bag</button>
+<a id="custom-tshirt" class="customisation" href="https://wa.me/918000138852?text=Hello%20DIYAN%21%20I%20want%20to%20customise%20a%20Custom%20T-Shirt%20%28starting%20%E2%82%B9299%29.%20Please%20help%20me%20personalize%20it%20with%20my%20photo%20and%20confirm%20size%2C%20colour%20and%20design%20options." target="_blank" rel="noopener noreferrer">Customisation</a>
 </article>
 <article class="product">
-<button class="product-picture" onclick="openProduct('Custom Hoodie','hoodie')" aria-label="Preview Custom Hoodie"><span class="photo hoodie"></span><span class="photo-tag">CUSTOM PRINT</span><span class="gallery-badge">5 views</span><span class="quick-view" aria-hidden="true">+</span></button>
+<button class="product-picture" onclick="openProduct('Custom Hoodie','hoodie')" aria-label="Preview Custom Hoodie"><span class="photo hoodie"></span><span class="photo-tag">CUSTOM PRINT</span><span class="gallery-badge">5 views · 3D</span><span class="quick-view" aria-hidden="true">+</span></button>
 <div class="product-meta"><div><h3>Custom Hoodie</h3><p class="sub">Personalized apparel</p></div><p class="price" id="price-hoodie">Starting ₹599</p></div>
 <button class="add" onclick="addCart('Custom Hoodie')">Add to Bag</button>
+<a id="custom-hoodie" class="customisation" href="https://wa.me/918000138852?text=Hello%20DIYAN%21%20I%20want%20to%20customise%20a%20Custom%20Hoodie%20%28starting%20%E2%82%B9599%29.%20Please%20help%20me%20personalize%20it%20with%20my%20photo%20and%20confirm%20size%2C%20colour%20and%20design%20options." target="_blank" rel="noopener noreferrer">Customisation</a>
 </article>
 <article class="product">
-<button class="product-picture" onclick="openProduct('Custom Cap','cap')" aria-label="Preview Custom Cap"><span class="photo cap"></span><span class="photo-tag">PERSONALIZE IT</span><span class="gallery-badge">5 views</span><span class="quick-view" aria-hidden="true">+</span></button>
+<button class="product-picture" onclick="openProduct('Custom Cap','cap')" aria-label="Preview Custom Cap"><span class="photo cap"></span><span class="photo-tag">PERSONALIZE IT</span><span class="gallery-badge">5 views · 3D</span><span class="quick-view" aria-hidden="true">+</span></button>
 <div class="product-meta"><div><h3>Custom Cap</h3><p class="sub">Personalized accessory</p></div><p class="price" id="price-cap">Starting ₹199</p></div>
 <button class="add" onclick="addCart('Custom Cap')">Add to Bag</button>
+<a id="custom-cap" class="customisation" href="https://wa.me/918000138852?text=Hello%20DIYAN%21%20I%20want%20to%20customise%20a%20Custom%20Cap%20%28starting%20%E2%82%B9199%29.%20Please%20help%20me%20personalize%20it%20with%20my%20photo%20and%20confirm%20size%2C%20colour%20and%20design%20options." target="_blank" rel="noopener noreferrer">Customisation</a>
 </article>
 <article class="product">
-<button class="product-picture" onclick="openProduct('Custom Bag','bag')" aria-label="Preview Custom Bag"><span class="photo bag"></span><span class="photo-tag">PERSONALIZE IT</span><span class="gallery-badge">5 views</span><span class="quick-view" aria-hidden="true">+</span></button>
+<button class="product-picture" onclick="openProduct('Custom Bag','bag')" aria-label="Preview Custom Bag"><span class="photo bag"></span><span class="photo-tag">PERSONALIZE IT</span><span class="gallery-badge">5 views · 3D</span><span class="quick-view" aria-hidden="true">+</span></button>
 <div class="product-meta"><div><h3>Custom Bag</h3><p class="sub">Personalized accessory</p></div><p class="price" id="price-bag">Starting ₹249</p></div>
 <button class="add" onclick="addCart('Custom Bag')">Add to Bag</button>
+<a id="custom-bag" class="customisation" href="https://wa.me/918000138852?text=Hello%20DIYAN%21%20I%20want%20to%20customise%20a%20Custom%20Bag%20%28starting%20%E2%82%B9249%29.%20Please%20help%20me%20personalize%20it%20with%20my%20photo%20and%20confirm%20size%2C%20colour%20and%20design%20options." target="_blank" rel="noopener noreferrer">Customisation</a>
 </article>
 </div>
 </section>
@@ -266,7 +289,7 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 <div class="section-head"><div><p class="eyebrow">Personalized gifts</p><h2>Custom Keychains.</h2><p>Choose a shape and make it yours. Send your photo on WhatsApp.</p><p class="sample-note">Custom print inspiration shown.</p></div></div>
 <div class="keychain-grid">
 <article class="product keychain-product">
-<button class="product-picture" type="button" onclick="openGiftProduct('Round Photo Keychain','round')" aria-label="Preview Round Photo Keychain, five photos"><span class="keychain-photo round"></span><span class="gallery-badge">5 views</span><span class="quick-view" aria-hidden="true">+</span></button>
+<button class="product-picture" type="button" onclick="openGiftProduct('Round Photo Keychain','round')" aria-label="Preview Round Photo Keychain, five photos"><span class="keychain-photo round"></span><span class="gallery-badge">5 views · 3D</span><span class="quick-view" aria-hidden="true">+</span></button>
 <div class="product-meta"><div><h3>Round Photo Keychain</h3><p class="sub">MDF sublimation · Personalized print</p></div><p class="price" id="price-round">₹99 / piece</p></div>
 <p class="keychain-note">Your photo, your design.</p>
 <button class="add" type="button" onclick="addCart('Round Photo Keychain')">Add to Bag</button>
@@ -274,7 +297,7 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 </article>
 
 <article class="product keychain-product">
-<button class="product-picture" type="button" onclick="openGiftProduct('Rectangular Photo Keychain','rectangle')" aria-label="Preview Rectangular Photo Keychain, five photos"><span class="keychain-photo rectangle"></span><span class="gallery-badge">5 views</span><span class="quick-view" aria-hidden="true">+</span></button>
+<button class="product-picture" type="button" onclick="openGiftProduct('Rectangular Photo Keychain','rectangle')" aria-label="Preview Rectangular Photo Keychain, five photos"><span class="keychain-photo rectangle"></span><span class="gallery-badge">5 views · 3D</span><span class="quick-view" aria-hidden="true">+</span></button>
 <div class="product-meta"><div><h3>Rectangular Photo Keychain</h3><p class="sub">MDF sublimation · Personalized print</p></div><p class="price" id="price-rectangle">₹99 / piece</p></div>
 <p class="keychain-note">Your photo, your design.</p>
 <button class="add" type="button" onclick="addCart('Rectangular Photo Keychain')">Add to Bag</button>
@@ -286,14 +309,14 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 <section id="personalized-gifts">
 <div class="section-head"><div><p class="eyebrow">Personalized gifts</p><h2>Custom Mugs &amp; Mouse Pads.</h2><p>Pick a gift and personalise it with your photo. Product images are mockups.</p></div></div>
 <div class="keychain-grid"><article class="product keychain-product">
-<button class="product-picture" type="button" onclick="openGiftProduct('Custom Photo Mug','mug')" aria-label="Preview Custom Photo Mug, five photos"><span class="gift-front mug"></span><span class="gallery-badge">5 views</span><span class="quick-view" aria-hidden="true">+</span></button>
+<button class="product-picture" type="button" onclick="openGiftProduct('Custom Photo Mug','mug')" aria-label="Preview Custom Photo Mug, five photos"><span class="gift-front mug"></span><span class="gallery-badge">5 views · 3D</span><span class="quick-view" aria-hidden="true">+</span></button>
 <div class="product-meta"><div><h3>Custom Photo Mug</h3><p class="sub">Personalized photo print</p></div><p class="price" id="price-mug">₹199 / piece</p></div>
 <p class="keychain-note">Your photo, your design.</p>
 <button class="add" type="button" onclick="addCart('Custom Photo Mug')">Add to Bag</button>
 <a id="custom-mug" class="customisation" href="https://wa.me/918000138852?text=Hello%20DIYAN!%20I%20want%20a%20Custom%20Photo%20Mug%20(%E2%82%B9199%20per%20piece).%20Please%20help%20me%20personalize%20it%20with%20my%20photo." target="_blank" rel="noopener noreferrer">Customisation</a>
 </article>
 <article class="product keychain-product">
-<button class="product-picture" type="button" onclick="openGiftProduct('Custom Mouse Pad','mousepad')" aria-label="Preview Custom Mouse Pad, five photos"><span class="gift-front mousepad"></span><span class="gallery-badge">5 views</span><span class="quick-view" aria-hidden="true">+</span></button>
+<button class="product-picture" type="button" onclick="openGiftProduct('Custom Mouse Pad','mousepad')" aria-label="Preview Custom Mouse Pad, five photos"><span class="gift-front mousepad"></span><span class="gallery-badge">5 views · 3D</span><span class="quick-view" aria-hidden="true">+</span></button>
 <div class="product-meta"><div><h3>Custom Mouse Pad</h3><p class="sub">Personalized photo print</p></div><p class="price" id="price-mousepad">₹99 / piece</p></div>
 <p class="keychain-note">Your photo, your design.</p>
 <button class="add" type="button" onclick="addCart('Custom Mouse Pad')">Add to Bag</button>
@@ -337,6 +360,12 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 <dialog id="productDialog" aria-labelledby="quickName">
 <div class="quick-layout">
 <div class="gallery-viewer">
+<div class="diyan-view-tabs" role="tablist" aria-label="Product preview mode">
+<button type="button" role="tab" id="diyanPhotosMode" aria-selected="true" aria-controls="diyanPhotoPane">5 photos</button>
+<button type="button" role="tab" id="diyan3dMode" aria-selected="false" aria-controls="diyan3dPane">⟳ 360° 3D View</button>
+</div>
+<div id="diyan3dNotice" hidden role="status">3D preview is unavailable on this device. You can still view all five product photos.</div>
+<div id="diyanPhotoPane" role="tabpanel" aria-labelledby="diyanPhotosMode">
 <div id="galleryStage" class="gallery-stage" tabindex="0" role="group" aria-label="Five-angle product gallery">
   <div id="quickPhoto" class="gallery-frame photo tshirt" role="img" aria-label="Product inspiration"></div>
   <button type="button" class="gallery-nav previous" id="galleryPrev" aria-label="Previous product photo">‹</button>
@@ -349,6 +378,12 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 <button type="button" class="gallery-thumb" data-view="3" aria-label="Right view" aria-current="false"><span class="thumb-image"></span><span>Right</span></button>
 <button type="button" class="gallery-thumb" data-view="4" aria-label="Detail view" aria-current="false"><span class="thumb-image"></span><span>Detail</span></button></div>
 </div>
+<div id="diyan3dPane" role="tabpanel" aria-labelledby="diyan3dMode" hidden>
+<div class="diyan-3d-stage"><canvas id="diyan3dCanvas" tabindex="0" role="img" aria-label="Interactive product 3D preview"></canvas><span class="diyan-model-label">360° preview</span></div>
+<div class="diyan-model-tools"><button type="button" id="diyanSpin" aria-pressed="false">Auto rotate</button><button type="button" id="diyanZoomOut" aria-label="Zoom out">−</button><button type="button" id="diyanZoomIn" aria-label="Zoom in">+</button><button type="button" id="diyan3dReset">Reset view</button></div>
+<p class="diyan-model-hint">Drag to rotate in any direction. Illustrative 3D model, not an exact product scan.</p>
+</div>
+</div>
 <div class="quick-info">
 <button class="close-btn" onclick="closeProduct()" aria-label="Close product preview">×</button>
 <p class="eyebrow">DIYAN Custom Collection</p>
@@ -356,8 +391,8 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 <p id="quickPrice"></p>
 <p id="quickDescription">Personalize with your own artwork, photo or logo. For size, colour and custom design requirements, contact DIYAN before placing your order.</p>
 <button class="btn gold" id="quickAdd">Add to Bag</button>
-<a id="quickCustom" class="btn outline" href="https://wa.me/918000138852">Ask about customization</a>
-<p class="sample-note">Five-angle design mockups, including an illustrative rear view. Confirm actual product specifications and finish with DIYAN.</p>
+<a id="quickCustom" class="btn outline" href="https://wa.me/918000138852" target="_blank" rel="noopener noreferrer">Customisation</a>
+<p class="sample-note">Photo and interactive 3D design mockups. Confirm actual product specifications and finish with DIYAN.</p>
 </div>
 </div>
 </dialog>
@@ -474,6 +509,9 @@ async function loadProducts(){
     document.getElementById("price-bag").textContent =
       "Starting ₹" + productPrices["Custom Bag"];
 
+    Object.entries({"Custom T-Shirt":"tshirt","Custom Hoodie":"hoodie","Custom Cap":"cap","Custom Bag":"bag"}).forEach(([name,key])=>{
+      document.getElementById("custom-"+key).href=clothingCustomUrl(name);
+    });
     Object.entries(giftProductKeys).forEach(([name,key])=>{
       const price = productPrices[name];
       document.getElementById("price-"+key).textContent = "₹"+price+" / piece";
@@ -877,6 +915,7 @@ function showGallery(index){
 function shiftGallery(step){if(activeGallery) showGallery(activeGallery.index+step);}
 function openGallery(name,key){
   if(!galleryItems[key]) return;
+  if(window.diyanReset3D) window.diyanReset3D();
   activeGallery={name,key,index:0};
   dragStart=null;
   showGallery(0);
@@ -903,6 +942,9 @@ galleryPhoto.addEventListener("pointerup",event=>{
 });
 galleryPhoto.addEventListener("pointercancel",()=>{dragStart=null;});
 
+function clothingCustomUrl(name){
+  return "https://wa.me/918000138852?text="+encodeURIComponent("Hello DIYAN! I want to customise a "+name+" (starting ₹"+productPrices[name]+"). Please help me personalize it with my photo and confirm size, colour and design options.");
+}
 function openProduct(name,photoClass){
   const dialog=document.getElementById("productDialog");
   if(!galleryItems[photoClass]) return;
@@ -912,8 +954,8 @@ function openProduct(name,photoClass){
   document.getElementById("quickAdd").hidden=false;
   document.getElementById("quickAdd").onclick=function(){closeProduct();addCart(name);};
   const custom=document.getElementById("quickCustom");
-  custom.textContent="Ask about customization";
-  custom.href="https://wa.me/918000138852?text="+encodeURIComponent("Hello DIYAN! I want to customize a "+name+". Please confirm available size, colour and design options.");
+  custom.textContent="Customisation";
+  custom.href=clothingCustomUrl(name);
   openGallery(name,photoClass);
   dialog.showModal();
 }
@@ -939,6 +981,253 @@ function closeProduct(){
 document.getElementById("productDialog").addEventListener("click",function(event){
   if(event.target === this) closeProduct();
 });
+
+/* DIYAN interactive 3D preview. Original illustrative meshes, no external downloads. */
+(function(){
+  const TAU=Math.PI*2, PI=Math.PI, V=(x,y,z)=>[x,y,z];
+  const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,s)=>a.map(x=>x*s);
+  const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const unit=a=>mul(a,1/(Math.hypot(...a)||1));
+  const col=(s)=>[parseInt(s.slice(1,3),16)/255,parseInt(s.slice(3,5),16)/255,parseInt(s.slice(5,7),16)/255];
+  const C={black:col('#343434'),dark:col('#222322'),cream:col('#d9cdb7'),stitch:col('#b2a58c'),ivory:col('#f6f2e9'),gold:col('#c2a16b'),steel:col('#c3c9ce'),wood:col('#775940'),rubber:col('#292b2b'),inside:col('#7d7466')};
+  function Mesh(){this.data=[];this.pos=[];}
+  Mesh.prototype.vertex=function(p,n,c,u=[0,0],t=0){this.data.push(...p,...n,...c,...u,t);this.pos.push(p);};
+  Mesh.prototype.triangle=function(a,b,c,color,ns=null,uvs=null,t=0){
+    const n=unit(cross(sub(b,a),sub(c,a))); [a,b,c].forEach((p,i)=>this.vertex(p,ns?ns[i]:n,color,uvs?uvs[i]:[0,0],t));
+  };
+  Mesh.prototype.quad=function(a,b,c,d,color,ns=null,uv=null,t=0){
+    this.triangle(a,b,c,color,ns?[ns[0],ns[1],ns[2]]:null,uv?[uv[0],uv[1],uv[2]]:null,t);
+    this.triangle(a,c,d,color,ns?[ns[0],ns[2],ns[3]]:null,uv?[uv[0],uv[2],uv[3]]:null,t);
+  };
+  function lathe(m,rings,color,n=48,power=1){
+    const p=(i,j)=>{let [y,rx,rz,z=0]=rings[i],a=j/n*TAU;let f=q=>Math.sign(q)*Math.pow(Math.abs(q),power);return V(rx*f(Math.cos(a)),y,z+rz*f(Math.sin(a)));};
+    const nor=(i,j)=>unit(cross(sub(p(Math.min(i+1,rings.length-1),j),p(Math.max(i-1,0),j)),sub(p(i,j+0.15),p(i,j-0.15))));
+    for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++){
+      let a=p(i,j),b=p(i+1,j),c=p(i+1,j+1),d=p(i,j+1);
+      m.quad(a,b,c,d,color,[nor(i,j),nor(i+1,j),nor(i+1,j+1),nor(i,j+1)]);
+    }
+  }
+  function tube(m,centers,radii,color,n=16){
+    const frames=centers.map((p,i)=>{
+      let t=unit(sub(centers[Math.min(i+1,centers.length-1)],centers[Math.max(0,i-1)]));
+      let a=unit(cross(t,Math.abs(dot(t,V(0,0,1)))>.92?V(1,0,0):V(0,0,1))), b=unit(cross(t,a));return [a,b];
+    });
+    const norm=(i,j)=>add(mul(frames[i][0],Math.cos(TAU*j/n)),mul(frames[i][1],Math.sin(TAU*j/n)));
+    const p=(i,j)=>add(centers[i],mul(norm(i,j),radii[i]));
+    for(let i=0;i<centers.length-1;i++)for(let j=0;j<n;j++)m.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),color,[norm(i,j),norm(i+1,j),norm(i+1,j+1),norm(i,j+1)]);
+  }
+  function torus(m,c,rx,ry,r,color,rot=0){
+    let pts=[];for(let i=0;i<=64;i++){let a=TAU*i/64,x=rx*Math.cos(a);pts.push(add(c,V(x*Math.cos(rot),ry*Math.sin(a),x*Math.sin(rot))));}
+    tube(m,pts,pts.map(()=>r),color,12);
+  }
+  function ellipseRing(m,c,rx,rz,r,color){
+    let pts=[];for(let i=0;i<=56;i++){let a=TAU*i/56;pts.push(add(c,V(rx*Math.cos(a),0,rz*Math.sin(a))));}tube(m,pts,pts.map(()=>r),color,12);
+  }
+  function rounded(w,h,r,y=0,x=0){
+    const pts=[];for(let corner=0;corner<4;corner++){const cx=x+(corner===0||corner===3?1:-1)*(w/2-r),cy=y+(corner===0||corner===1?1:-1)*(h/2-r);for(let k=0;k<=8;k++){let a=corner*PI/2+(k/8)*PI/2;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}}return pts;
+  }
+  function plate(m,outline,depth,front,edge,back=front,z=0){
+    const cx=outline.reduce((a,p)=>a+p[0],0)/outline.length,cy=outline.reduce((a,p)=>a+p[1],0)/outline.length, f=z+depth/2,b=z-depth/2;
+    for(let i=0;i<outline.length;i++){let a=outline[i],c=outline[(i+1)%outline.length],af=V(...a,f),cf=V(...c,f),ab=V(...a,b),cb=V(...c,b);
+      m.triangle(V(cx,cy,f),af,cf,front); m.triangle(V(cx,cy,b),cb,ab,back);m.quad(af,ab,cb,cf,edge);
+    }
+  }
+  function logo(m,x,y,z,w,h,curved=null){
+    let n=curved?24:1;for(let i=0;i<n;i++){
+      const u=i/n,v=(i+1)/n;
+      const P=(a,b)=>curved?V(curved*Math.sin((a-.5)*w/curved),y+(b-.5)*h,curved*Math.cos((a-.5)*w/curved)):V(x+(a-.5)*w,y+(b-.5)*h,z);
+      const N=(a)=>curved?V(Math.sin((a-.5)*w/curved),0,Math.cos((a-.5)*w/curved)):V(0,0,1);
+      m.quad(P(u,0),P(v,0),P(v,1),P(u,1),C.ivory,[N(u),N(v),N(v),N(u)],[[u,0],[v,0],[v,1],[u,1]],1);
+    }
+  }
+  function ellipseFace(m,y,rx,rz,color){for(let i=0;i<48;i++){let a=TAU*i/48,b=TAU*(i+1)/48;m.triangle(V(0,y,0),V(rx*Math.cos(b),y,rz*Math.sin(b)),V(rx*Math.cos(a),y,rz*Math.sin(a)),color);}}
+  function clothes(m,hoodie){
+    const c=hoodie?C.cream:C.black, seam=hoodie?C.stitch:C.dark;
+    lathe(m,[[-1.14,.50,.20],[-1.10,.56,.22],[-.62,.56,.23],[-.1,.55,.24],[.4,.62,.25],[.64,.59,.23],[.76,.33,.19],[.79,.25,.16]],c,56,.57);
+    lathe(m,[[-1.16,.49,.19],[-1.13,.56,.22],[-1.07,.565,.224]],seam,56,.57);
+    for(let side of [-1,1]){
+      const centers=hoodie?[V(side*.46,.57,0),V(side*.70,.30,0),V(side*.83,-.2,.015),V(side*.94,-.78,.03),V(side*.96,-1.03,.04)]:[V(side*.46,.56,0),V(side*.71,.41,0),V(side*.96,.23,0),V(side*1.10,.10,0)];
+      const r=hoodie?[.27,.26,.22,.17,.145]:[.27,.27,.25,.23];
+      tube(m,centers,r,c,28);const end=centers[centers.length-1],prev=centers[centers.length-2],d=unit(sub(end,prev));
+      tube(m,[add(end,mul(d,-.035)),end,add(end,mul(d,.035))],[r.at(-1)*1.025,r.at(-1)*1.04,r.at(-1)*.91],seam,28);
+    }
+    ellipseFace(m,.79,.255,.17,seam); ellipseRing(m,V(0,.797,0),.258,.17,.033,seam);
+    if(hoodie){
+      // Rounded hood, hollow front opening with soft fabric rim.
+      let R=[[-.31,.03,.03],[-.29,.23,.29],[-.19,.38,.44],[.04,.41,.47],[.23,.35,.39],[.27,.28,.32],[.17,.26,.30],[.04,.24,.28]];
+      const get=(i,j)=>{let [z,rx,ry]=R[i],a=TAU*j/48;return V(Math.cos(a)*rx,1.00+Math.sin(a)*ry,z);};
+      for(let i=0;i<R.length-1;i++)for(let j=0;j<48;j++)m.quad(get(i,j),get(i+1,j),get(i+1,j+1),get(i,j+1),i>4?C.inside:c);
+      plate(m,rounded(.49,.52,.25,1.0),.015,C.inside,C.inside,C.inside,.045);
+      for(let side of [-1,1])tube(m,[V(side*.16,.72,.24),V(side*.18,.43,.265),V(side*.15,.18,.283),V(side*.19,.10,.28)],[.023,.021,.021,.024],C.ivory,10);
+      // Front pouch pocket with rounded seam.
+      plate(m,rounded(.75,.42,.09,-.76),.025,c,seam,c,.24);
+      for(let side of [-1,1])tube(m,[V(side*.35,-.57,.258),V(side*.29,-.73,.27),V(side*.25,-.93,.26)],[.012,.012,.012],seam,8);
+    }
+    logo(m,hoodie?.22:0,hoodie?.40:.24,.268,hoodie?.30:.52,hoodie?.23:.40);
+  }
+  function cap(m){
+    lathe(m,[[-.40,.76,.70],[-.34,.79,.72],[-.08,.79,.72],[.20,.69,.64],[.42,.50,.47],[.56,.22,.21],[.60,.055,.055],[.60,.01,.01]],C.black,64);
+    lathe(m,[[-.42,.735,.68],[-.39,.78,.715],[-.31,.78,.72]],C.dark,64);
+    // Curved visor – solid shell, not a flat photo.
+    let outline=[];for(let i=0;i<=40;i++){let a=PI*i/40;outline.push(V(.86*Math.cos(a),-.42-.13*Math.sin(a),.22+1.0*Math.sin(a)));}for(let i=40;i>=0;i--){let a=PI*i/40;outline.push(V(.70*Math.cos(a),-.42-.025*Math.sin(a),.16+.43*Math.sin(a)));}
+    let center=V(0,-.49,.71);for(let i=0;i<outline.length;i++){let a=outline[i],b=outline[(i+1)%outline.length];m.triangle(center,b,a,C.dark);m.triangle(add(center,V(0,-.045,0)),add(a,V(0,-.045,0)),add(b,V(0,-.045,0)),C.black);m.quad(a,b,add(b,V(0,-.045,0)),add(a,V(0,-.045,0)),C.dark);}
+    for(let k=0;k<6;k++){let a=TAU*k/6,pts=[];for(let i=0;i<=20;i++){let t=i/20*PI/2;pts.push(V(.792*Math.cos(a)*Math.cos(t),-.33+.94*Math.sin(t),.725*Math.sin(a)*Math.cos(t)));}tube(m,pts,pts.map(()=>.008),C.dark,6);}
+    logo(m,0,.01,.73,.41,.30);
+  }
+  function tote(m){
+    plate(m,rounded(1.40,1.52,.10,-.25),.28,C.cream,C.stitch,C.cream);
+    for(let z of [-.17,.17]){
+      let pts=[];for(let i=0;i<=24;i++){let a=PI*i/24;pts.push(V(.44*Math.cos(a),.42+.83*Math.sin(a),z));}
+      tube(m,pts,pts.map(()=>.045),C.cream,12);
+      for(let side of [-1,1])plate(m,rounded(.13,.28,.035,.43,side*.44),.028,C.cream,C.stitch,C.cream,z);
+    }
+    logo(m,0,-.26,.145,.85,.73);
+  }
+  function keychain(m,round){
+    const shape=round?Array.from({length:64},(_,i)=>[.59*Math.cos(TAU*i/64),-.40+.59*Math.sin(TAU*i/64)]):rounded(1.03,1.18,.10,-.37);
+    plate(m,shape,.085,C.ivory,C.wood,C.ivory);
+    // Jump ring, chain links and split key ring.
+    torus(m,V(0,.24,0),.09,.12,.026,C.steel);
+    torus(m,V(0,.42,.005),.074,.12,.023,C.steel,PI/2);
+    torus(m,V(0,.59,0),.077,.115,.023,C.steel);
+    torus(m,V(0,.77,.005),.083,.12,.024,C.steel,PI/2);
+    torus(m,V(0,1.07,0),.30,.30,.041,C.steel);
+    torus(m,V(0,1.07,.038),.299,.299,.019,C.steel);
+    logo(m,0,-.41,.045,.77,.70);
+  }
+  function mug(m){
+    lathe(m,[[-.79,0,0],[-.79,.43,.43],[-.76,.55,.55],[-.70,.58,.58],[.67,.58,.58],[.73,.575,.575],[.75,.55,.55],[.74,.51,.51],[.68,.49,.49],[-.57,.49,.49],[-.63,.43,.43],[-.63,0,0]],C.ivory,64);
+    ellipseRing(m,V(0,.735,0),.547,.547,.021,C.ivory);
+    ellipseRing(m,V(0,-.735,0),.52,.52,.018,C.stitch);
+    let pts=[];for(let i=0;i<=36;i++){let a=-PI/2+PI*i/36;pts.push(V(.53+.47*Math.cos(a),.51*Math.sin(a),0));}
+    tube(m,pts,pts.map(()=>.105),C.ivory,24);
+    logo(m,0,-.04,0,1.10,.73,.584);
+  }
+  function mousepad(m){
+    plate(m,rounded(1.78,1.25,.115,0),.07,C.dark,C.rubber,C.dark);
+    plate(m,rounded(1.69,1.16,.095,0),.012,C.black,C.rubber,C.black,.04);
+    logo(m,0,0,.047,1.30,.91);
+  }
+  function build(key){
+    let mesh=new Mesh();
+    if(key==='tshirt'||key==='hoodie')clothes(mesh,key==='hoodie');
+    else if(key==='cap')cap(mesh);else if(key==='bag')tote(mesh);else if(key==='round'||key==='rectangle')keychain(mesh,key==='round');else if(key==='mug')mug(mesh);else mousepad(mesh);
+    let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(const p of mesh.pos)for(let i=0;i<3;i++){min[i]=Math.min(min[i],p[i]);max[i]=Math.max(max[i],p[i]);}
+    const mid=min.map((x,i)=>(x+max[i])/2),factor=2.42/Math.max(...max.map((x,i)=>x-min[i]));
+    for(let i=0;i<mesh.data.length;i+=12)for(let a=0;a<3;a++)mesh.data[i+a]=(mesh.data[i+a]-mid[a])*factor;
+    return new Float32Array(mesh.data);
+  }
+
+  const byId=id=>document.getElementById(id);
+  const canvas=byId('diyan3dCanvas'),pane=byId('diyan3dPane'),photoPane=byId('diyanPhotoPane'),photoTab=byId('diyanPhotosMode'),modelTab=byId('diyan3dMode');
+  let gl=null,software=null,softwareMesh=null,artImage=null,program=null,buffer=null,count=0,texture=null,key=null,yaw=.35,pitch=-.13,zoom=1,drag=null,mode=false,frame=0,spin=false,spinLast=0;
+  function init(){
+    if(gl||software)return true;
+    let context=null;
+    try{context=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false})||canvas.getContext('experimental-webgl');}catch(e){}
+    if(!context){software=canvas.getContext('2d');return !!software;}
+    gl=context;
+    const vertex='attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute vec2 uv;attribute float tex;uniform vec2 angle;uniform float aspect;uniform float zoom;varying vec3 normal;varying vec3 color;varying vec2 coord;varying float useTex;vec3 rot(vec3 v){float a=angle.x,b=angle.y;vec3 r=vec3(cos(a)*v.x+sin(a)*v.z,v.y,-sin(a)*v.x+cos(a)*v.z);return vec3(r.x,cos(b)*r.y-sin(b)*r.z,sin(b)*r.y+cos(b)*r.z);}void main(){vec3 r=rot(p);float d=5.0-r.z;gl_Position=vec4(r.x*3.0*zoom/aspect,r.y*3.0*zoom,1.0202*d-.20202,d);normal=rot(n);color=c;coord=uv;useTex=tex;}';
+    const fragment='precision mediump float;varying vec3 normal;varying vec3 color;varying vec2 coord;varying float useTex;uniform sampler2D artwork;void main(){vec3 n=normalize(normal);vec3 col=color;if(useTex>.5){vec4 t=texture2D(artwork,coord);if(t.a<.35)discard;col=t.rgb;}float k=max(dot(n,normalize(vec3(-.55,.9,1.0))),0.);float fill=max(dot(n,normalize(vec3(.7,.15,-.65))),0.);float spec=pow(max(dot(n,normalize(vec3(-.30,.42,1.0))),0.),24.);vec3 outc=col*(.56+.52*k+.19*fill)+vec3(.075*spec);gl_FragColor=vec4(outc,1.);}';
+    function shader(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;}
+    try{
+      program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+      buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      let stride=48;for(let [attr,n,off] of [['p',3,0],['n',3,12],['c',3,24],['uv',2,36],['tex',1,44]]){let loc=gl.getAttribLocation(program,attr);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,stride,off);}
+      gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
+      texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.uniform1i(gl.getUniformLocation(program,'artwork'),0);
+      return true;
+    }catch(e){console.warn('3D preview unavailable',e);gl=null;return false;}
+  }
+  function art(k){
+    let image=document.createElement('canvas');image.width=image.height=512;
+    const ctx=image.getContext('2d'),dark=['tshirt','cap','mousepad'].includes(k),ink=dark?'#e6cf99':'#3b362c',accent=dark?'#e8d15b':'#96733d';
+    ctx.clearRect(0,0,512,512);ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(95,260);ctx.bezierCurveTo(125,95,340,105,415,145);ctx.bezierCurveTo(251,170,150,210,95,260);ctx.fill();ctx.beginPath();ctx.ellipse(256,181,153,65,-.35,0,TAU);ctx.strokeStyle=accent;ctx.lineWidth=6;ctx.stroke();ctx.beginPath();ctx.arc(355,92,18,0,TAU);ctx.fill();
+    ctx.textAlign='center';ctx.fillStyle=ink;ctx.font='800 79px Arial';ctx.fillText('DIYAN',256,338);ctx.font='bold 18px Arial';ctx.fillText('YOUR STYLE · YOUR STORY',256,377);
+    artImage=image;
+    if(gl){gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);}
+  }
+  // The same 3D geometry can be projected to a 2D canvas on devices without WebGL.
+  function drawSoftware(w,h){
+    const ctx=software, data=softwareMesh;if(!ctx||!data)return;
+    const image=ctx.createImageData(w,h),out=image.data,depths=new Float32Array(w*h);depths.fill(Infinity);
+    const texData=artImage?artImage.getContext('2d').getImageData(0,0,512,512).data:null;
+    const ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch);
+    const light=unit([-.55,.9,1]),fill=unit([.7,.15,-.65]),reflect=unit([-.3,.42,1]);
+    const rotate=(x,y,z)=>{let a=ca*x+sa*z,b=-sa*x+ca*z;return [a,cb*y-sb*b,sb*y+cb*b];};
+    const verts=[],scale=h*1.5*zoom;
+    for(let i=0;i<data.length;i+=12){
+      const p=rotate(data[i],data[i+1],data[i+2]),n=rotate(data[i+3],data[i+4],data[i+5]),d=5-p[2],iw=1/d;
+      const shade=.56+.52*Math.max(0,dot(n,light))+.19*Math.max(0,dot(n,fill)),spec=.075*Math.pow(Math.max(0,dot(n,reflect)),24);
+      verts.push({x:w/2+p[0]*scale*iw,y:h/2-p[1]*scale*iw,iw,shade,spec,c:[data[i+6],data[i+7],data[i+8]],u:data[i+9],v:data[i+10],tex:data[i+11]>.5});
+    }
+    const clampByte=v=>Math.max(0,Math.min(255,v));
+    for(let i=0;i<verts.length;i+=3){
+      const a=verts[i],b=verts[i+1],c=verts[i+2];
+      const det=(b.y-c.y)*(a.x-c.x)+(c.x-b.x)*(a.y-c.y);if(Math.abs(det)<1e-8)continue;
+      const x0=Math.max(0,Math.floor(Math.min(a.x,b.x,c.x))),x1=Math.min(w-1,Math.ceil(Math.max(a.x,b.x,c.x)));
+      const y0=Math.max(0,Math.floor(Math.min(a.y,b.y,c.y))),y1=Math.min(h-1,Math.ceil(Math.max(a.y,b.y,c.y)));
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const s=((b.y-c.y)*(x+.5-c.x)+(c.x-b.x)*(y+.5-c.y))/det,
+          t=((c.y-a.y)*(x+.5-c.x)+(a.x-c.x)*(y+.5-c.y))/det,r=1-s-t;
+        if(s<-.00001||t<-.00001||r<-.00001)continue;
+        const sw=s*a.iw,tw=t*b.iw,rw=r*c.iw,iw=sw+tw+rw,d=1/iw,idx=y*w+x;
+        if(d>=depths[idx])continue;
+        let cr=a.c[0],cg=a.c[1],cb=a.c[2];
+        if(a.tex&&texData){
+          const u=(sw*a.u+tw*b.u+rw*c.u)*d,v=(sw*a.v+tw*b.v+rw*c.v)*d;
+          const tx=Math.max(0,Math.min(511,Math.round(u*511))),ty=Math.max(0,Math.min(511,Math.round((1-v)*511))),ti=(ty*512+tx)*4;
+          if(texData[ti+3]<90)continue;
+          cr=texData[ti]/255;cg=texData[ti+1]/255;cb=texData[ti+2]/255;
+        }
+        const shade=(sw*a.shade+tw*b.shade+rw*c.shade)*d,spec=(sw*a.spec+tw*b.spec+rw*c.spec)*d,j=idx*4;
+        depths[idx]=d;out[j]=clampByte((cr*shade+spec)*255);out[j+1]=clampByte((cg*shade+spec)*255);out[j+2]=clampByte((cb*shade+spec)*255);out[j+3]=255;
+      }
+    }
+    ctx.putImageData(image,0,0);
+  }
+  function render(time=0){
+    if(!mode||(!gl&&!software))return;
+    if(spin){if(spinLast)yaw+=(time-spinLast)*.00075;spinLast=time;}else spinLast=0;
+    const dpr=software?Math.min(window.devicePixelRatio||1,1):Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    if(gl){
+      gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
+      gl.uniform2f(gl.getUniformLocation(program,'angle'),yaw,pitch);gl.uniform1f(gl.getUniformLocation(program,'aspect'),w/h);gl.uniform1f(gl.getUniformLocation(program,'zoom'),zoom);gl.drawArrays(gl.TRIANGLES,0,count);
+    }else drawSoftware(w,h);
+    if(spin)frame=requestAnimationFrame(render);
+  }
+  function reset(){yaw=.35;pitch=key==='mousepad'?-.28:-.13;zoom=1;render();}
+  function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(render);}
+  function switchMode(on){
+    if(on){
+      if(!activeGallery||!init()){byId('diyan3dNotice').hidden=false;return;}
+      key=activeGallery.key;
+      const vertices=build(key);count=vertices.length/12;
+      if(gl){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);}else softwareMesh=vertices;
+      art(key);
+      canvas.setAttribute('aria-label',activeGallery.name+' – interactive 3D design model');
+      mode=true;photoPane.hidden=true;pane.hidden=false;photoTab.setAttribute('aria-selected','false');modelTab.setAttribute('aria-selected','true');byId('diyan3dNotice').hidden=true;reset();schedule();
+    }else{
+      mode=false;spin=false;spinLast=0;drag=null;cancelAnimationFrame(frame);photoPane.hidden=false;pane.hidden=true;photoTab.setAttribute('aria-selected','true');modelTab.setAttribute('aria-selected','false');byId('diyanSpin').textContent='Auto rotate';byId('diyanSpin').setAttribute('aria-pressed','false');
+    }
+  }
+  photoTab.addEventListener('click',()=>switchMode(false));modelTab.addEventListener('click',()=>switchMode(true));
+  byId('diyan3dReset').addEventListener('click',()=>{reset();schedule();});
+  byId('diyanZoomIn').addEventListener('click',()=>{zoom=Math.min(1.45,zoom+.15);schedule();});
+  byId('diyanZoomOut').addEventListener('click',()=>{zoom=Math.max(.72,zoom-.15);schedule();});
+  byId('diyanSpin').addEventListener('click',()=>{spin=!spin;spinLast=0;byId('diyanSpin').textContent=spin?'Pause':'Auto rotate';byId('diyanSpin').setAttribute('aria-pressed',String(spin));schedule();});
+  canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);spin=false;byId('diyanSpin').textContent='Auto rotate';byId('diyanSpin').setAttribute('aria-pressed','false');});
+  canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;yaw+=(e.clientX-drag.x)*.012;pitch=Math.max(-1.3,Math.min(1.3,pitch+(e.clientY-drag.y)*.01));drag.x=e.clientX;drag.y=e.clientY;schedule();});
+  function end(e){if(drag&&e.pointerId===drag.id)drag=null;}
+  canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+  canvas.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft')yaw-=.16;if(e.key==='ArrowRight')yaw+=.16;if(e.key==='ArrowUp')pitch=Math.max(-1.3,pitch-.15);if(e.key==='ArrowDown')pitch=Math.min(1.3,pitch+.15);if(e.key==='+')zoom=Math.min(1.45,zoom+.15);if(e.key==='-')zoom=Math.max(.72,zoom-.15);schedule();}});
+  window.addEventListener('resize',()=>{if(mode)schedule();});byId('productDialog').addEventListener('close',()=>switchMode(false));
+  window.diyanReset3D=()=>{switchMode(false);byId('diyan3dNotice').hidden=true;};
+})();
+
 
 // Start website
 loadCart();
