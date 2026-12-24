@@ -251,8 +251,8 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 .design-actions{display:grid;gap:8px;margin-top:15px}.design-actions .btn{margin:0}.design-actions .design-small{margin:0}
 .design-ready{display:grid;gap:8px;background:#fff;border:1px solid #ccb480;border-radius:10px;padding:12px;font-size:14px}
 #designStatus{font-size:12px;color:#795b26;margin:0;overflow-wrap:anywhere}
-#designModelSlot .diyan-3d-stage{max-height:44vh}
-@media(max-width:650px){.design-layout{grid-template-columns:1fr;padding:0 12px 18px;gap:14px}.design-header{padding:12px}.design-product-row{padding:10px 12px}.design-preview{position:static}.design-art-frame{padding:8px}#designArt{max-height:34dvh}#designArt[data-round="true"]{max-width:min(100%,34dvh)}.design-header .eyebrow{font-size:9px}.design-control-grid{gap:10px}}
+#designModelSlot .diyan-3d-stage{max-height:55dvh}
+@media(max-width:650px){.design-layout{grid-template-columns:1fr;padding:0 12px 18px;gap:14px}.design-header{padding:12px}.design-product-row{padding:10px 12px}.design-preview{position:static}.design-art-frame{padding:8px}#designArt{max-height:46dvh}#designArt[data-round="true"]{max-width:min(100%,46dvh)}.design-header .eyebrow{font-size:9px}.design-control-grid{gap:10px}}
 #designArt{width:auto;max-width:100%;height:auto;object-fit:fill}
 
 </style>
@@ -426,7 +426,7 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 <div class="contact-grid">
 <div><h2>Let's connect.</h2><p>Questions? Need a custom design?</p><p>WhatsApp: <a href="https://wa.me/918000138852">+91 8000138852</a></p></div>
 <div class="socials">
-<a href="https://www.instagram.com/diyancustomization.in/">Instagram</a>
+<a href="https://www.instagram.com/diyancustomization.in?knvt=MXF2MnhqNXdycG02bw==">Instagram</a>
 <a href="https://www.facebook.com/share/196FP55dRZ/">Facebook</a>
 <a href="https://youtube.com/shorts/HYZv7DKottA?si=4hoVmbj6nIlXiazh">YouTube</a>
 </div>
@@ -510,7 +510,7 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
       <button type="button" id="designChoosePhoto" class="btn gold design-wide">Choose photo from gallery</button>
       <p class="design-small" id="designFileStatus" role="status">Choose a JPG, PNG or supported image.</p>
       <div class="design-control-grid" id="designPhotoTools">
-        <label>Photo size <input id="designPhotoScale" type="range" min=".5" max="3" step=".02" value="1"></label>
+        <label>Photo size <input id="designPhotoScale" type="range" min=".5" max="5" step=".02" value="1"></label>
         <label>Rotation <input id="designPhotoAngle" type="range" min="-180" max="180" step="1" value="0"></label>
         <label>Left / right <input id="designPhotoX" type="range" min="-100" max="100" step="1" value="0"></label>
         <label>Up / down <input id="designPhotoY" type="range" min="-100" max="100" step="1" value="0"></label>
@@ -1277,12 +1277,20 @@ document.getElementById("productDialog").addEventListener("click",function(event
     this.triangle(a,b,c,color,ns?[ns[0],ns[1],ns[2]]:null,uv?[uv[0],uv[1],uv[2]]:null,t);
     this.triangle(a,c,d,color,ns?[ns[0],ns[2],ns[3]]:null,uv?[uv[0],uv[2],uv[3]]:null,t);
   };
-  function lathe(m,rings,color,n=48,power=1,drape=0){
+  function lathe(m,rings,color,n=48,power=1,drape=0,print=null){
     const p=(i,j)=>{let [y,rx,rz,z=0]=rings[i],a=j/n*TAU;let f=q=>Math.sign(q)*Math.pow(Math.abs(q),power);const wave=1+drape*Math.sin(7*a+2*y)*Math.sin(a)*Math.sin(a)+drape*.45*Math.cos(13*a-3*y);return V(rx*f(Math.cos(a))*wave,y,z+rz*f(Math.sin(a))*wave);};
     const nor=(i,j)=>unit(cross(sub(p(Math.min(i+1,rings.length-1),j),p(Math.max(i-1,0),j)),sub(p(i,j+0.15),p(i,j-0.15))));
     for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++){
       let a=p(i,j),b=p(i+1,j),c=p(i+1,j+1),d=p(i,j+1);
-      m.quad(a,b,c,d,color,[nor(i,j),nor(i+1,j),nor(i+1,j+1),nor(i,j+1)]);
+      const ns=[nor(i,j),nor(i+1,j),nor(i+1,j+1),nor(i,j+1)];
+      m.quad(a,b,c,d,color,ns);
+      if(print && Math.sin((j+.5)/n*TAU)>0){
+        const points=[a,b,c,d], uv=points.map(p=>[p[0]/print.w+.5,(p[1]-print.y)/print.h+.5]);
+        if(Math.max(...uv.map(t=>t[0]))>=0 && Math.min(...uv.map(t=>t[0]))<=1 && Math.max(...uv.map(t=>t[1]))>=0 && Math.min(...uv.map(t=>t[1]))<=1){
+          const surface=points.map((p,k)=>add(p,mul(ns[k],.004)));
+          m.quad(...surface,C.ivory,ns,uv,1);
+        }
+      }
     }
   }
   function tube(m,centers,radii,color,n=16){
@@ -1321,7 +1329,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
   function ellipseFace(m,y,rx,rz,color){for(let i=0;i<48;i++){let a=TAU*i/48,b=TAU*(i+1)/48;m.triangle(V(0,y,0),V(rx*Math.cos(b),y,rz*Math.sin(b)),V(rx*Math.cos(a),y,rz*Math.sin(a)),color);}}
   function clothes(m,hoodie,custom=false){
     const c=hoodie?C.cream:C.black, seam=hoodie?C.stitch:C.dark;
-    lathe(m,[[-1.14,.52,.18],[-1.10,.56,.20],[-.82,.565,.21],[-.50,.55,.225],[-.16,.55,.24],[.16,.58,.25],[.40,.62,.255],[.58,.58,.235],[.69,.47,.205],[.76,.31,.17],[.79,.25,.16]],c,72,.59,.027);
+    lathe(m,[[-1.14,.52,.18],[-1.10,.56,.20],[-.82,.565,.21],[-.50,.55,.225],[-.16,.55,.24],[.16,.58,.25],[.40,.62,.255],[.58,.58,.235],[.69,.47,.205],[.76,.31,.17],[.79,.25,.16]],c,72,.59,.027,custom?(hoodie?{w:.92,h:.88,y:.03}:{w:1.02,h:1.20,y:-.12}):null);
     lathe(m,[[-1.16,.49,.19],[-1.13,.56,.22],[-1.07,.565,.224]],seam,56,.57);
     for(let side of [-1,1]){
       const centers=hoodie?[V(side*.46,.57,0),V(side*.70,.30,0),V(side*.83,-.2,.015),V(side*.94,-.78,.03),V(side*.96,-1.03,.04)]:[V(side*.39,.52,0),V(side*.61,.46,0),V(side*.81,.32,.005),V(side*1.00,.17,.012)];
@@ -1341,25 +1349,25 @@ document.getElementById("productDialog").addEventListener("click",function(event
       plate(m,rounded(.75,.42,.09,-.76),.025,c,seam,c,.24);
       for(let side of [-1,1])tube(m,[V(side*.35,-.57,.258),V(side*.29,-.73,.27),V(side*.25,-.93,.26)],[.012,.012,.012],seam,8);
     }
-    if(custom)logo(m,0,hoodie?.12:.10,.29,hoodie?.68:.86,hoodie?.48:.67);else logo(m,hoodie?.22:0,hoodie?.40:.24,.268,hoodie?.30:.52,hoodie?.23:.40);
+    if(!custom)logo(m,hoodie?.22:0,hoodie?.40:.24,.268,hoodie?.30:.52,hoodie?.23:.40);
   }
-  function cap(m){
-    lathe(m,[[-.40,.76,.70],[-.34,.79,.72],[-.08,.79,.72],[.20,.69,.64],[.42,.50,.47],[.56,.22,.21],[.60,.055,.055],[.60,.01,.01]],C.black,64);
+  function cap(m,custom=false){
+    lathe(m,[[-.40,.76,.70],[-.34,.79,.72],[-.08,.79,.72],[.20,.69,.64],[.42,.50,.47],[.56,.22,.21],[.60,.055,.055],[.60,.01,.01]],C.black,64,1,0,custom?{w:1.13,h:.57,y:.03}:null);
     lathe(m,[[-.42,.735,.68],[-.39,.78,.715],[-.31,.78,.72]],C.dark,64);
     // Curved visor – solid shell, not a flat photo.
     let outline=[];for(let i=0;i<=40;i++){let a=PI*i/40;outline.push(V(.86*Math.cos(a),-.42-.13*Math.sin(a),.22+1.0*Math.sin(a)));}for(let i=40;i>=0;i--){let a=PI*i/40;outline.push(V(.70*Math.cos(a),-.42-.025*Math.sin(a),.16+.43*Math.sin(a)));}
     let center=V(0,-.49,.71);for(let i=0;i<outline.length;i++){let a=outline[i],b=outline[(i+1)%outline.length];m.triangle(center,b,a,C.dark);m.triangle(add(center,V(0,-.045,0)),add(a,V(0,-.045,0)),add(b,V(0,-.045,0)),C.black);m.quad(a,b,add(b,V(0,-.045,0)),add(a,V(0,-.045,0)),C.dark);}
     for(let k=0;k<6;k++){let a=TAU*k/6,pts=[];for(let i=0;i<=20;i++){let t=i/20*PI/2;pts.push(V(.792*Math.cos(a)*Math.cos(t),-.33+.94*Math.sin(t),.725*Math.sin(a)*Math.cos(t)));}tube(m,pts,pts.map(()=>.008),C.dark,6);}
-    logo(m,0,.01,.73,.41,.30);
+    if(!custom)logo(m,0,.01,.73,.41,.30);
   }
-  function tote(m){
+  function tote(m,custom=false){
     plate(m,rounded(1.40,1.52,.10,-.25),.28,C.cream,C.stitch,C.cream);
     for(let z of [-.17,.17]){
       let pts=[];for(let i=0;i<=24;i++){let a=PI*i/24;pts.push(V(.44*Math.cos(a),.42+.83*Math.sin(a),z));}
       tube(m,pts,pts.map(()=>.045),C.cream,12);
       for(let side of [-1,1])plate(m,rounded(.13,.28,.035,.43,side*.44),.028,C.cream,C.stitch,C.cream,z);
     }
-    logo(m,0,-.26,.145,.85,.73);
+    logo(m,0,-.26,.144,custom?1.22:.85,custom?1.30:.73);
   }
   function keychain(m,round,custom=false){
     const shape=round?Array.from({length:64},(_,i)=>[.59*Math.cos(TAU*i/64),-.40+.59*Math.sin(TAU*i/64)]):rounded(1.03,1.18,.10,-.37);
@@ -1371,7 +1379,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
     torus(m,V(0,.77,.005),.083,.12,.024,C.steel,PI/2);
     torus(m,V(0,1.07,0),.30,.30,.041,C.steel);
     torus(m,V(0,1.07,.038),.299,.299,.019,C.steel);
-    if(custom)logo(m,0,round?-.40:-.37,.046,round?1.10:.97,round?1.10:1.12);else logo(m,0,-.41,.045,.77,.70);
+    if(custom)logo(m,0,round?-.40:-.37,.044,round?1.16:.99,round?1.16:1.14);else logo(m,0,-.41,.045,.77,.70);
   }
   function mug(m,custom=false){
     lathe(m,[[-.79,0,0],[-.79,.43,.43],[-.76,.55,.55],[-.70,.58,.58],[.67,.58,.58],[.73,.575,.575],[.75,.55,.55],[.74,.51,.51],[.68,.49,.49],[-.57,.49,.49],[-.63,.43,.43],[-.63,0,0]],C.ivory,64);
@@ -1379,17 +1387,17 @@ document.getElementById("productDialog").addEventListener("click",function(event
     ellipseRing(m,V(0,-.735,0),.52,.52,.018,C.stitch);
     let pts=[];for(let i=0;i<=36;i++){let a=-PI/2+PI*i/36;pts.push(V(.53+.47*Math.cos(a),.51*Math.sin(a),0));}
     tube(m,pts,pts.map(()=>.105),C.ivory,24);
-    logo(m,0,-.04,0,custom?2.65:1.10,custom?1.20:.73,.584);
+    logo(m,0,-.04,0,custom?3.12:1.10,custom?1.31:.73,.585);
   }
   function mousepad(m,custom=false){
     plate(m,rounded(1.78,1.25,.115,0),.052,C.dark,C.rubber,C.dark);
     plate(m,rounded(1.73,1.20,.105,0),.012,C.black,C.rubber,C.black,.028);
-    logo(m,0,0,.036,custom?1.60:1.30,custom?1.08:.91);
+    logo(m,0,0,.036,custom?1.66:1.30,custom?1.14:.91);
   }
   function build(key,custom=false){
     let mesh=new Mesh();
     if(key==='tshirt'||key==='hoodie')clothes(mesh,key==='hoodie',custom);
-    else if(key==='cap')cap(mesh);else if(key==='bag')tote(mesh);else if(key==='round'||key==='rectangle')keychain(mesh,key==='round',custom);else if(key==='mug')mug(mesh,custom);else mousepad(mesh,custom);
+    else if(key==='cap')cap(mesh,custom);else if(key==='bag')tote(mesh,custom);else if(key==='round'||key==='rectangle')keychain(mesh,key==='round',custom);else if(key==='mug')mug(mesh,custom);else mousepad(mesh,custom);
     let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
     for(const p of mesh.pos)for(let i=0;i<3;i++){min[i]=Math.min(min[i],p[i]);max[i]=Math.max(max[i],p[i]);}
     const mid=min.map((x,i)=>(x+max[i])/2),factor=2.42/Math.max(...max.map((x,i)=>x-min[i]));
@@ -1407,7 +1415,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
     if(!context){software=canvas.getContext('2d');return !!software;}
     gl=context;
     const vertex='attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute vec2 uv;attribute float tex;uniform vec2 angle;uniform float aspect;uniform float zoom;varying vec3 normal;varying vec3 color;varying vec2 coord;varying float useTex;varying vec3 surface;vec3 rot(vec3 v){float a=angle.x,b=angle.y;vec3 r=vec3(cos(a)*v.x+sin(a)*v.z,v.y,-sin(a)*v.x+cos(a)*v.z);return vec3(r.x,cos(b)*r.y-sin(b)*r.z,sin(b)*r.y+cos(b)*r.z);}void main(){vec3 r=rot(p);float d=5.0-r.z;gl_Position=vec4(r.x*3.0*zoom/aspect,r.y*3.0*zoom,1.0202*d-.20202,d);normal=rot(n);color=c;coord=uv;useTex=tex;surface=p;}';
-    const fragment='precision mediump float;varying vec3 normal;varying vec3 color;varying vec2 coord;varying float useTex;varying vec3 surface;uniform sampler2D artwork;uniform float material;void main(){vec3 n=normalize(normal);vec3 col=color;if(useTex>.5){vec4 t=texture2D(artwork,coord);if(t.a<.35)discard;col=t.rgb;}float k=max(dot(n,normalize(vec3(-.55,.9,1.0))),0.);float fill=max(dot(n,normalize(vec3(.7,.15,-.65))),0.);float spec=pow(max(dot(n,normalize(vec3(-.30,.42,1.0))),0.),material>1.5?42.:18.);float weave=sin(surface.x*185.)*sin(surface.y*182.)*sin(surface.z*164.);float grain=material<1.5?1.+weave*.035:1.;float sheen=material>1.5?.19:.035;vec3 outc=col*(.58+.46*k+.16*fill)*grain+vec3(sheen*spec);gl_FragColor=vec4(outc,1.);}';
+    const fragment='precision mediump float;varying vec3 normal;varying vec3 color;varying vec2 coord;varying float useTex;varying vec3 surface;uniform sampler2D artwork;uniform float material;void main(){vec3 n=normalize(normal);vec3 col=color;if(useTex>.5){if(coord.x<0.||coord.x>1.||coord.y<0.||coord.y>1.)discard;vec4 t=texture2D(artwork,coord);if(t.a<.35)discard;col=t.rgb;}float k=max(dot(n,normalize(vec3(-.55,.9,1.0))),0.);float fill=max(dot(n,normalize(vec3(.7,.15,-.65))),0.);float spec=pow(max(dot(n,normalize(vec3(-.30,.42,1.0))),0.),material>1.5?42.:18.);float weave=sin(surface.x*185.)*sin(surface.y*182.)*sin(surface.z*164.);float grain=material<1.5?1.+weave*.035:1.;float sheen=material>1.5?.19:.035;vec3 outc=col*(.58+.46*k+.16*fill)*grain+vec3(sheen*spec);gl_FragColor=vec4(outc,1.);}';
     function shader(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;}
     try{
       program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
@@ -1431,7 +1439,8 @@ document.getElementById("productDialog").addEventListener("click",function(event
   function drawSoftware(w,h){
     const ctx=software, data=softwareMesh;if(!ctx||!data)return;
     const image=ctx.createImageData(w,h),out=image.data,depths=new Float32Array(w*h);depths.fill(Infinity);
-    const texData=artImage?artImage.getContext('2d').getImageData(0,0,512,512).data:null;
+    const texSize=artImage?artImage.width:512;
+    const texData=artImage?artImage.getContext('2d').getImageData(0,0,texSize,texSize).data:null;
     const ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch);
     const light=unit([-.55,.9,1]),fill=unit([.7,.15,-.65]),reflect=unit([-.3,.42,1]);
     const rotate=(x,y,z)=>{let a=ca*x+sa*z,b=-sa*x+ca*z;return [a,cb*y-sb*b,sb*y+cb*b];};
@@ -1456,7 +1465,8 @@ document.getElementById("productDialog").addEventListener("click",function(event
         let cr=a.c[0],cg=a.c[1],cb=a.c[2];
         if(a.tex&&texData){
           const u=(sw*a.u+tw*b.u+rw*c.u)*d,v=(sw*a.v+tw*b.v+rw*c.v)*d;
-          const tx=Math.max(0,Math.min(511,Math.round(u*511))),ty=Math.max(0,Math.min(511,Math.round((1-v)*511))),ti=(ty*512+tx)*4;
+          if(u<0||u>1||v<0||v>1)continue;
+          const tx=Math.round(u*(texSize-1)),ty=Math.round((1-v)*(texSize-1)),ti=(ty*texSize+tx)*4;
           if(texData[ti+3]<90)continue;
           cr=texData[ti]/255;cg=texData[ti+1]/255;cb=texData[ti+2]/255;
         }
@@ -1477,7 +1487,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
     }else drawSoftware(w,h);
     if(spin)frame=requestAnimationFrame(render);
   }
-  function reset(){yaw=.35;pitch=key==='mousepad'?-.28:-.13;zoom=1;render();}
+  function reset(){yaw=studioMode?.06:.35;pitch=key==='mousepad'?-.28:-.06;zoom=studioMode?1.12:1;render();}
   function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(render);}
   function switchMode(on){
     if(on){
@@ -1530,18 +1540,18 @@ document.getElementById("productDialog").addEventListener("click",function(event
 (function(){
   const $=id=>document.getElementById(id);
   const products={
-    tshirt:{name:"Custom T-Shirt",w:.86,h:.67,bg:"#343434",ink:"#ffffff"},
-    hoodie:{name:"Custom Hoodie",w:.68,h:.48,bg:"#d9cdb7",ink:"#231f1a"},
-    cap:{name:"Custom Cap",w:.41,h:.30,bg:"#343434",ink:"#ffffff"},
-    bag:{name:"Custom Bag",w:.85,h:.73,bg:"#d9cdb7",ink:"#231f1a"},
-    round:{name:"Round Photo Keychain",w:1.10,h:1.10,bg:"#f6f2e9",ink:"#231f1a",round:true},
-    rectangle:{name:"Rectangular Photo Keychain",w:.94,h:1.08,bg:"#f6f2e9",ink:"#231f1a"},
-    mug:{name:"Custom Photo Mug",w:2.65,h:1.20,bg:"#f6f2e9",ink:"#231f1a"},
-    mousepad:{name:"Custom Mouse Pad",w:1.60,h:1.08,bg:"#343434",ink:"#ffffff"}
+    tshirt:{name:"Custom T-Shirt",w:1.02,h:1.20,bg:"#343434",ink:"#ffffff"},
+    hoodie:{name:"Custom Hoodie",w:.92,h:.88,bg:"#d9cdb7",ink:"#231f1a"},
+    cap:{name:"Custom Cap",w:1.13,h:.57,bg:"#343434",ink:"#ffffff"},
+    bag:{name:"Custom Bag",w:1.22,h:1.30,bg:"#d9cdb7",ink:"#231f1a"},
+    round:{name:"Round Photo Keychain",w:1.16,h:1.16,bg:"#f6f2e9",ink:"#231f1a",round:true},
+    rectangle:{name:"Rectangular Photo Keychain",w:.99,h:1.14,bg:"#f6f2e9",ink:"#231f1a"},
+    mug:{name:"Custom Photo Mug",w:3.12,h:1.31,bg:"#f6f2e9",ink:"#231f1a"},
+    mousepad:{name:"Custom Mouse Pad",w:1.66,h:1.14,bg:"#343434",ink:"#ffffff"}
   };
   const dialog=$("designDialog"),canvas=$("designArt"),ctx=canvas.getContext("2d"),file=$("designFile"),select=$("designProduct");
   const modelPane=$("diyan3dPane"),modelParent=modelPane.parentNode,modelNext=modelPane.nextSibling;
-  const textureCanvas=document.createElement("canvas");textureCanvas.width=textureCanvas.height=512;
+  const textureCanvas=document.createElement("canvas");textureCanvas.width=textureCanvas.height=1024;
   let key="tshirt",photo=null,photoLoad=0,activeLayer="photo",model=false,prepared=null,objectURL=null,editVersion=0,drag=null,editFrame=0;
   const inputIds=["designPhotoScale","designPhotoAngle","designPhotoX","designPhotoY","designBrightness","designFilter","designFit","designText","designFont","designTextColor","designTextSize","designTextAngle","designTextX","designTextY","designTextOutline","designBg","designBgColor","designInstructions"];
   Object.entries(products).forEach(([k,p])=>select.add(new Option(p.name,k)));
@@ -1585,10 +1595,9 @@ document.getElementById("productDialog").addEventListener("click",function(event
     c.clip();
     if($("designBg").checked){c.fillStyle=value("designBgColor");c.fillRect(0,0,w,h);}
     if(photo){
-      const rotated=Math.abs(Math.sin(number("designPhotoAngle")*Math.PI/180))>.7;
+      const angle=number("designPhotoAngle")*Math.PI/180,co=Math.abs(Math.cos(angle)),si=Math.abs(Math.sin(angle));
       const pw=photo.width||photo.naturalWidth,ph=photo.height||photo.naturalHeight;
-      const tw=rotated?h:w,th=rotated?w:h;
-      const fit=value("designFit")==="contain"?Math.min(tw/pw,th/ph):Math.max(tw/pw,th/ph);
+      const fit=value("designFit")==="contain"?Math.min(w/(pw*co+ph*si),h/(pw*si+ph*co)):Math.max((w*co+h*si)/pw,(w*si+h*co)/ph);
       const scale=fit*number("designPhotoScale");
       c.save();c.translate(w*(.5+number("designPhotoX")/200),h*(.5+number("designPhotoY")/200));c.rotate(number("designPhotoAngle")*Math.PI/180);
       c.filter="brightness("+number("designBrightness")+"%)"+(value("designFilter")==="none"?"":" "+value("designFilter"));
@@ -1610,7 +1619,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
   function draw(){
     editFrame=0;paint(canvas);
     if(model){
-      const t=textureCanvas.getContext("2d");t.clearRect(0,0,512,512);t.drawImage(canvas,0,0,512,512);
+      const t=textureCanvas.getContext("2d");t.clearRect(0,0,1024,1024);t.drawImage(canvas,0,0,1024,1024);
       window.diyanStudio3DUpdate(textureCanvas);
     }
   }
@@ -1641,7 +1650,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
   function modelMode(){
     if(model)return;
     if(editFrame){cancelAnimationFrame(editFrame);editFrame=0;}paint(canvas);
-    const t=textureCanvas.getContext("2d");t.clearRect(0,0,512,512);t.drawImage(canvas,0,0,512,512);
+    const t=textureCanvas.getContext("2d");t.clearRect(0,0,1024,1024);t.drawImage(canvas,0,0,1024,1024);
     $("designModelSlot").appendChild(modelPane);$("designModelSlot").hidden=false;
     $("designFlat").hidden=true;modelPane.hidden=false;
     let ok=false;try{ok=window.diyanStudio3DStart(key,textureCanvas);}catch(e){console.warn("Studio 3D:",e);}
@@ -1685,7 +1694,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
       if(token!==photoLoad){if(typeof img.close==="function")img.close();return;}
       const iw=img.width||img.naturalWidth,ih=img.height||img.naturalHeight;
       if(!iw||!ih)throw Error("Unreadable image");
-      const normalized=document.createElement("canvas"),factor=Math.min(1,3000/Math.max(iw,ih));
+      const normalized=document.createElement("canvas"),factor=Math.min(1,4096/Math.max(iw,ih));
       normalized.width=Math.max(1,Math.round(iw*factor));normalized.height=Math.max(1,Math.round(ih*factor));
       normalized.getContext("2d").drawImage(img,0,0,normalized.width,normalized.height);
       if(typeof img.close==="function")img.close();
@@ -1723,7 +1732,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
   $("designPrepare").addEventListener("click",()=>{
     if(!content()){setStatus("Add your photo, name or background first, or choose Let DIYAN design for me.");return;}
     clearPrepared();const version=editVersion,reference="DIYAN-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase(),product=key;
-    const out=document.createElement("canvas");size(out,1800);paint(out);setStatus("Preparing your PNG...");
+    const out=document.createElement("canvas");size(out,3600);paint(out);setStatus("Preparing your PNG...");
     out.toBlob(blob=>{
       if(version!==editVersion)return;
       if(!blob){setStatus("Could not prepare the image. Please try again.");return;}
