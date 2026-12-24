@@ -1829,5 +1829,25 @@ loadProducts();
   renderCart();
 })();
 </script>
+<style>
+#categories .category .category-photo{display:block;width:34px;height:34px;flex:0 0 34px;aspect-ratio:1;border-radius:7px;background-repeat:no-repeat;}
+#categories .category.photo-category{padding-block:5px;}
+</style>
+<script>
+(function(){
+  for(const link of document.querySelectorAll('#categories .category')){
+    const icon=link.querySelector('span');
+    const label=link.textContent.slice(icon?.textContent.length||0).trim();
+    if(label==='Kitchen'){link.remove();continue;}
+    if(label==='Accessories'){link.replaceChildren(icon,document.createTextNode(' Cap'));continue;}
+    const key=label==='Mugs'?'mug':label==='Mouse Pads'?'mousepad':null;
+    if(!key||!icon)continue;
+    icon.textContent='';
+    icon.className='category-photo gift-front '+key;
+    icon.setAttribute('aria-hidden','true');
+    link.classList.add('photo-category');
+  }
+})();
+</script>
 </body>
 </html>
