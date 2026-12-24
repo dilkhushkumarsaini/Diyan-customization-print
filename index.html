@@ -255,6 +255,9 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 @media(max-width:650px){.design-layout{grid-template-columns:1fr;padding:0 12px 18px;gap:14px}.design-header{padding:12px}.design-product-row{padding:10px 12px}.design-preview{position:static}.design-art-frame{padding:8px}#designArt{max-height:46dvh}#designArt[data-round="true"]{max-width:min(100%,46dvh)}.design-header .eyebrow{font-size:9px}.design-control-grid{gap:10px}}
 #designArt{width:auto;max-width:100%;height:auto;object-fit:fill}
 
+
+/* DIYAN original theme and personalization tools */
+.design-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}.design-theme{border:1px solid var(--line);border-radius:10px;padding:7px 6px;background:#fff;text-align:center;font-size:11px;font-weight:800;min-width:0}.design-theme[aria-pressed=true]{border:2px solid var(--gold);background:#fff7e8;padding:6px 5px}.theme-swatch{height:48px;display:grid;gap:3px;padding:5px;background:#e8ddc7;border-radius:5px;margin-bottom:5px;overflow:hidden}.theme-swatch i{display:block;background:linear-gradient(145deg,#e7c789,#bd975b);border:1px solid #fff9;min-width:0;min-height:0}.theme-swatch.duo{grid-template-columns:1fr 1fr}.theme-swatch.trio{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.theme-swatch.trio i:first-child{grid-row:span 2}.theme-swatch.quad{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}.theme-swatch.strip{grid-template-columns:repeat(4,1fr);background:#2c2924}.theme-swatch.goldframe{padding:8px;background:#b98a44;border:2px solid #fff}.design-theme-note{font-size:12px;color:var(--muted);margin:4px 0 6px}.design-slot-row{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}.design-slot-row button{flex:1;min-width:58px;background:white;border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:750;padding:8px 4px}.design-slot-row button[aria-pressed=true]{background:#29251f;color:white}.design-slot-row button[data-filled=true]{border-color:#9a773d}.cart-design-thumb{display:block;width:min(160px,50%);max-height:104px;object-fit:contain;border:1px solid #d5c3a3;background:white;border-radius:8px;margin:8px 0}.cart-design-ref{font-size:12px;color:#756449;overflow-wrap:anywhere}.design-effect-panel{padding:10px;margin:10px 0;background:#f7f3e9;border:1px solid var(--line);border-radius:9px}.design-effect-panel summary{font-size:13px;font-weight:800;cursor:pointer}.design-effect-panel .design-control-grid{margin-top:10px}@media(max-width:650px){.theme-swatch{height:42px}.design-theme-grid{gap:6px}.design-theme{font-size:10px}.design-control-grid input[type=range]{min-width:0}}
 </style>
 </head>
 <body>
@@ -497,7 +500,7 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
         <p class="design-small">Drag the selected layer to position it. The canvas is your approximate print area.</p>
         <div class="design-tabs" role="group" aria-label="Choose layer to move">
           <button id="designMovePhoto" type="button" aria-pressed="true">Move photo</button>
-          <button id="designMoveText" type="button" aria-pressed="false">Move text</button>
+          <button id="designMoveText" type="button" aria-pressed="false">Move text</button><button id="designMoveSticker" type="button" aria-pressed="false">Move sticker</button>
         </div>
       </div>
       <div id="designModelSlot" hidden></div>
@@ -505,9 +508,13 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
       <p class="design-small">3D is an illustrative print preview. Actual size, colour and print area are confirmed by DIYAN.</p>
     </div>
     <div class="design-controls">
-      <div class="design-control-head"><h3>1. Add your photo</h3><button type="button" class="design-link" id="designRemovePhoto">Remove</button></div>
-      <input id="designFile" type="file" accept="image/*" class="design-file" aria-label="Choose photo from gallery">
-      <button type="button" id="designChoosePhoto" class="btn gold design-wide">Choose photo from gallery</button>
+      <div class="design-control-head"><h3>Choose your print theme</h3></div>
+      <p class="design-theme-note">Select a layout, then add a photo to each numbered slot.</p>
+      <div id="designThemes" class="design-theme-grid" role="group" aria-label="Artwork theme"></div>
+      <div class="design-control-head"><h3>1. Add your photos</h3><button type="button" class="design-link" id="designRemovePhoto">Remove</button></div>
+      <div id="designSlots" class="design-slot-row" role="group" aria-label="Photo slots"></div>
+      <input id="designFile" type="file" accept="image/*" multiple class="design-file" aria-label="Choose photo from gallery">
+      <button type="button" id="designChoosePhoto" class="btn gold design-wide">Add / replace photos</button>
       <p class="design-small" id="designFileStatus" role="status">Choose a JPG, PNG or supported image.</p>
       <div class="design-control-grid" id="designPhotoTools">
         <label>Photo size <input id="designPhotoScale" type="range" min=".5" max="5" step=".02" value="1"></label>
@@ -531,12 +538,31 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
         <label>Text up / down <input id="designTextY" type="range" min="-85" max="85" step="1" value="48"></label>
       </div>
       <label class="design-check"><input id="designTextOutline" type="checkbox" checked> Text outline for readability</label>
+      <details class="design-effect-panel" open><summary>Text effects</summary><div class="design-control-grid">
+        <label>Fill style <select id="designTextEffect"><option value="solid">Solid colour</option><option value="gradient">Two-colour gradient</option><option value="stripe">Stripe pattern</option><option value="dots">Dot pattern</option></select></label>
+        <label>Second colour <input id="designTextColor2" type="color" value="#d8a649"></label>
+        <label>Shadow colour <input id="designShadowColor" type="color" value="#21190f"></label>
+        <label>Shadow strength <input id="designShadow" type="range" min="0" max="20" value="0"></label>
+        <label>Shadow X <input id="designShadowX" type="range" min="-20" max="20" value="4"></label>
+        <label>Shadow Y <input id="designShadowY" type="range" min="-20" max="20" value="4"></label>
+        <label>3D lettering depth <input id="designDepth" type="range" min="0" max="12" value="0"></label>
+      </div></details>
+      <div class="design-control-head"><h3>Stickers</h3></div>
+      <div class="design-control-grid">
+       <label>Sticker <select id="designSticker"><option value="">None</option><option>❤</option><option>★</option><option>✿</option><option>🎂</option><option>🎁</option><option>👑</option><option>✨</option><option>🦋</option><option>🌹</option><option>🎉</option><option>☀</option></select></label>
+       <label>Colour <input id="designStickerColor" type="color" value="#c58e37"></label>
+       <label>Sticker size <input id="designStickerSize" type="range" min="5" max="70" value="20"></label>
+       <label>Rotation <input id="designStickerAngle" type="range" min="-180" max="180" value="0"></label>
+       <label>Left / right <input id="designStickerX" type="range" min="-90" max="90" value="55"></label>
+       <label>Up / down <input id="designStickerY" type="range" min="-90" max="90" value="-50"></label>
+      </div>
       <div class="design-control-head"><h3>3. Background</h3><button type="button" class="design-link" id="designReset" >Reset design</button></div>
       <label class="design-check"><input id="designBg" type="checkbox"> Add background colour <input id="designBgColor" type="color" value="#ffffff" aria-label="Background colour"></label>
       <label class="design-label" for="designInstructions">Special instructions (optional)</label>
       <textarea id="designInstructions" maxlength="300" placeholder="Size, product colour, photo placement or your idea..." rows="3"></textarea>
       <div class="design-actions">
-        <button type="button" id="designPrepare" class="btn gold design-wide">Prepare &amp; send my design</button>
+        <button type="button" id="designAddBag" class="btn gold design-wide">Add personalized design to Bag</button>
+        <button type="button" id="designPrepare" class="btn outline design-wide">Prepare &amp; send my design</button>
         <div id="designReady" class="design-ready" hidden>
           <strong>Design ready to send</strong><p id="designReference" class="design-small"></p>
           <a id="designDownload" class="btn outline design-wide" download>1. Save design PNG</a>
@@ -545,7 +571,7 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
           <button type="button" id="designShare" class="design-secondary design-wide" hidden>Share PNG directly from phone</button>
         </div>
         <a id="designHelp" class="btn outline design-wide" href="https://wa.me/918000138852" target="_blank" rel="noopener noreferrer">Let DIYAN design for me</a>
-        <p class="design-small">We will discuss and confirm your design on WhatsApp. You can add the product to your bag separately after sharing.</p>
+        <p class="design-small">Your bag keeps a local design preview and reference. Send the original PNG on WhatsApp so DIYAN can confirm the print.</p>
         <p class="design-small">Your photo is processed on this device. It is not uploaded by the design editor; share it only when you are ready.</p>
         <p id="designStatus" role="status" aria-live="polite"></p>
       </div>
@@ -595,7 +621,8 @@ function loadCart(){
       ).map(item => ({
         name:item.name,
         price:Number(item.price),
-        qty:Number(item.qty)
+        qty:Number(item.qty),
+        ...(typeof item.designRef==="string"&&/^DIYAN-[A-Z0-9-]+$/.test(item.designRef)&&typeof item.designThumb==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(item.designThumb)?{designRef:item.designRef,designThumb:item.designThumb}:{})
       }));
     }
   }catch(error){
@@ -717,7 +744,7 @@ function addCart(name){
     return;
   }
 
-  let item = cart.find(p => p.name === name);
+  let item = cart.find(p => p.name === name && !p.designRef);
 
   if(item){
     item.qty++;
@@ -740,6 +767,11 @@ function escapeHTML(value){
   })[char]);
 }
 
+// Local design files never go to the payment server.
+function designDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open("DIYAN_CustomArtwork",1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("designs"))req.result.createObjectStore("designs");};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function storeDesignFile(ref,blob){const db=await designDB();return new Promise((resolve,reject)=>{const tx=db.transaction("designs","readwrite");tx.objectStore("designs").put(blob,ref);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};tx.onabort=()=>{db.close();reject(tx.error);};});}
+async function downloadCartDesign(index){const item=cart[index];if(!item?.designRef)return;try{const db=await designDB();const blob=await new Promise((resolve,reject)=>{const req=db.transaction("designs","readonly").objectStore("designs").get(item.designRef);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();if(!blob)throw Error("Not found");const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=item.designRef+".png";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){alert("Original design is unavailable on this device. If you already saved it, attach it on WhatsApp; otherwise recreate it in Design Studio.");}}
+function shareCartDesign(index){const item=cart[index];if(!item?.designRef)return;const msg="Hello DIYAN! Please confirm my personalized design. Product: "+item.name+". Reference: "+item.designRef+". I will attach the saved PNG.";window.open("https://wa.me/918000138852?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");}
 // Render cart
 function renderCart(){
   let html = "";
@@ -754,6 +786,7 @@ function renderCart(){
     html += `
       <div class="cart-item">
         <b>${escapeHTML(item.name)}</b>
+        ${item.designRef?`<img class="cart-design-thumb" src="${escapeHTML(item.designThumb)}" alt="Personalized print preview"><div class="cart-design-ref">Design: ${escapeHTML(item.designRef)} · Save the PNG and send it to DIYAN before printing.</div><button type="button" onclick="downloadCartDesign(${index})">Save PNG</button> <button type="button" onclick="shareCartDesign(${index})">Send reference</button>`:""}
         <p>₹${item.price} × ${item.qty} = ₹${subtotal}</p>
         <button onclick="changeQty(${index},-1)">−</button>
         ${item.qty}
@@ -1032,7 +1065,7 @@ async function payNow(){
           // Remove purchased quantities only
           purchasedItems.forEach(purchased=>{
             const current = cart.find(
-              item=>item.name === purchased.name
+              item=>item.name === purchased.name && (item.designRef||"")===(purchased.designRef||"")
             );
 
             if(current){
@@ -1040,7 +1073,7 @@ async function payNow(){
 
               if(current.qty <= 0){
                 cart = cart.filter(
-                  item=>item.name !== purchased.name
+                  item=>item!==current
                 );
               }
             }
@@ -1062,7 +1095,7 @@ async function payNow(){
             "Hello DIYAN! My payment was successful.\n" +
             "Payment ID: " + payment.razorpay_payment_id +
             "\nOrder ID: " + payment.razorpay_order_id +
-            "\n\n" + purchasedItems.map(item=>item.name+" x "+item.qty).join("\n")+
+            "\n\n" + purchasedItems.map(item=>item.name+" x "+item.qty+(item.designRef?" [Design: "+item.designRef+"]":"")).join("\n")+
             "\nTotal paid: Rs. "+(order.amount/100)+"\n\n"+deliveryMessage(customer);
 
           const shareUrl=showOrderShare(message);
@@ -1131,11 +1164,12 @@ function checkout(){
     const subtotal = item.price * item.qty;
 
     message += item.name + " x " + item.qty +
-      " = Rs. " + subtotal + "\n";
+      " = Rs. " + subtotal + (item.designRef?" [Design: "+item.designRef+"]":"") + "\n";
 
     total += subtotal;
   });
 
+  if(cart.some(item=>item.designRef))message += "\nI will attach original PNG files with their design references.\n";
   message += "\nTotal: Rs. " + total;
   message += "\n\n"+deliveryMessage(customer)+"\n\nPlease confirm my order."; 
 
@@ -1552,13 +1586,28 @@ document.getElementById("productDialog").addEventListener("click",function(event
   const dialog=$("designDialog"),canvas=$("designArt"),ctx=canvas.getContext("2d"),file=$("designFile"),select=$("designProduct");
   const modelPane=$("diyan3dPane"),modelParent=modelPane.parentNode,modelNext=modelPane.nextSibling;
   const textureCanvas=document.createElement("canvas");textureCanvas.width=textureCanvas.height=1024;
+  const layouts={full:{label:"Full photo",cells:[[0,0,1,1]]},duo:{label:"Two photos",cells:[[.025,.04,.46,.92],[.515,.04,.46,.92]]},trio:{label:"Three photos",cells:[[.025,.04,.53,.92],[.58,.04,.395,.44],[.58,.52,.395,.44]]},quad:{label:"Four photos",cells:[[.025,.04,.46,.44],[.515,.04,.46,.44],[.025,.52,.46,.44],[.515,.52,.46,.44]]},strip:{label:"Memory strip",cells:[[.035,.12,.215,.76],[.275,.12,.215,.76],[.515,.12,.215,.76],[.755,.12,.215,.76]]},goldframe:{label:"Gold frame",cells:[[.055,.085,.89,.83]]}};
+  const photoFields=["designPhotoScale","designPhotoAngle","designPhotoX","designPhotoY","designBrightness","designFilter","designFit"];
+  const freshPhoto=()=>({designPhotoScale:1,designPhotoAngle:0,designPhotoX:0,designPhotoY:0,designBrightness:100,designFilter:"none",designFit:"cover"});
+  let theme="full",slot=0,photos=Array(4).fill(null);
   let key="tshirt",photo=null,photoLoad=0,activeLayer="photo",model=false,prepared=null,objectURL=null,editVersion=0,drag=null,editFrame=0;
-  const inputIds=["designPhotoScale","designPhotoAngle","designPhotoX","designPhotoY","designBrightness","designFilter","designFit","designText","designFont","designTextColor","designTextSize","designTextAngle","designTextX","designTextY","designTextOutline","designBg","designBgColor","designInstructions"];
+  const inputIds=["designPhotoScale","designPhotoAngle","designPhotoX","designPhotoY","designBrightness","designFilter","designFit","designText","designFont","designTextColor","designTextSize","designTextAngle","designTextX","designTextY","designTextOutline","designBg","designBgColor","designInstructions","designTextEffect","designTextColor2","designShadowColor","designShadow","designShadowX","designShadowY","designDepth","designSticker","designStickerColor","designStickerSize","designStickerAngle","designStickerX","designStickerY"];
   Object.entries(products).forEach(([k,p])=>select.add(new Option(p.name,k)));
   function value(id){return $(id).value;}
   function number(id){return Number(value(id));}
   function setStatus(msg){$("designStatus").textContent=msg;}
-  function content(){return !!photo||value("designText").trim().length>0||$("designBg").checked;}
+  function visiblePhotos(){return photos.slice(0,layouts[theme].cells.length);}
+  function content(){return visiblePhotos().some(Boolean)||value("designText").trim().length>0||$("designBg").checked||!!value("designSticker");}
+  function saveSlot(){if(photos[slot])for(const id of photoFields)photos[slot].settings[id]=value(id);}
+  function renderSlots(){
+    $("designSlots").replaceChildren();layouts[theme].cells.forEach((_,i)=>{const b=document.createElement("button");b.type="button";b.textContent="Photo "+(i+1)+(photos[i]?" ✓":" +");b.dataset.filled=String(!!photos[i]);b.setAttribute("aria-pressed",String(slot===i));b.addEventListener("click",()=>{selectSlot(i);if(!photo){file.value="";file.click();}});$("designSlots").appendChild(b);});
+    $("designFileStatus").textContent=visiblePhotos().filter(Boolean).length+" / "+layouts[theme].cells.length+" photos added. Select a slot to edit it.";
+  }
+  function selectSlot(i,save=true){photoLoad++;if(save)saveSlot();slot=i;photo=photos[i]?.image||null;const settings=photos[i]?.settings||freshPhoto();for(const id of photoFields)$(id).value=settings[id];layer("photo");renderSlots();edited();}
+  function selectTheme(next){if(!layouts[next])return;saveSlot();theme=next;for(const b of $("designThemes").children)b.setAttribute("aria-pressed",String(b.dataset.theme===theme));selectSlot(Math.min(slot,layouts[theme].cells.length-1),false);}
+  for(const [id,layout] of Object.entries(layouts)){const b=document.createElement("button");b.type="button";b.className="design-theme";b.dataset.theme=id;b.setAttribute("aria-pressed",String(id===theme));const sw=document.createElement("span");sw.className="theme-swatch "+id;sw.setAttribute("aria-hidden","true");for(let i=0;i<layout.cells.length;i++)sw.appendChild(document.createElement("i"));b.append(sw,document.createTextNode(layout.label));b.addEventListener("click",()=>selectTheme(id));$("designThemes").appendChild(b);}
+  function drawPhotoCell(c,item,r,w,h){const [x,y,rw,rh]=[r[0]*w,r[1]*h,r[2]*w,r[3]*h],s=item.settings,img=item.image,pw=img.width,ph=img.height,angle=Number(s.designPhotoAngle)*Math.PI/180,co=Math.abs(Math.cos(angle)),si=Math.abs(Math.sin(angle));const fit=s.designFit==="contain"?Math.min(rw/(pw*co+ph*si),rh/(pw*si+ph*co)):Math.max((rw*co+rh*si)/pw,(rw*si+rh*co)/ph),scale=fit*Number(s.designPhotoScale);c.save();c.beginPath();c.rect(x,y,rw,rh);c.clip();c.translate(x+rw*(.5+Number(s.designPhotoX)/200),y+rh*(.5+Number(s.designPhotoY)/200));c.rotate(angle);c.filter="brightness("+s.designBrightness+"%)"+(s.designFilter==="none"?"":" "+s.designFilter);c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(img,-pw*scale/2,-ph*scale/2,pw*scale,ph*scale);c.restore();}
+  function completeTheme(){return layouts[theme].cells.length===1||visiblePhotos().every(Boolean);}
   function clearPrepared(){
     editVersion++;prepared=null;
     if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}
@@ -1594,26 +1643,24 @@ document.getElementById("productDialog").addEventListener("click",function(event
     if(p.round)c.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);else c.rect(0,0,w,h);
     c.clip();
     if($("designBg").checked){c.fillStyle=value("designBgColor");c.fillRect(0,0,w,h);}
-    if(photo){
-      const angle=number("designPhotoAngle")*Math.PI/180,co=Math.abs(Math.cos(angle)),si=Math.abs(Math.sin(angle));
-      const pw=photo.width||photo.naturalWidth,ph=photo.height||photo.naturalHeight;
-      const fit=value("designFit")==="contain"?Math.min(w/(pw*co+ph*si),h/(pw*si+ph*co)):Math.max((w*co+h*si)/pw,(w*si+h*co)/ph);
-      const scale=fit*number("designPhotoScale");
-      c.save();c.translate(w*(.5+number("designPhotoX")/200),h*(.5+number("designPhotoY")/200));c.rotate(number("designPhotoAngle")*Math.PI/180);
-      c.filter="brightness("+number("designBrightness")+"%)"+(value("designFilter")==="none"?"":" "+value("designFilter"));
-      c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
-      c.drawImage(photo,-pw*scale/2,-ph*scale/2,pw*scale,ph*scale);c.restore();
-    }
+    saveSlot();
+    if(theme!=="full"){c.fillStyle=theme==="strip"?"#29241e":theme==="goldframe"?"#bc8d44":$("designBg").checked?value("designBgColor"):"#f2e6d1";c.fillRect(0,0,w,h);}
+    layouts[theme].cells.forEach((r,i)=>{if(photos[i])drawPhotoCell(c,photos[i],r,w,h);else if(target===canvas&&theme!=="full"){c.save();c.fillStyle="rgba(255,255,255,.65)";c.fillRect(r[0]*w,r[1]*h,r[2]*w,r[3]*h);c.fillStyle="#6b5734";c.font="bold "+Math.max(12,min*.065)+"px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("Photo "+(i+1),w*(r[0]+r[2]/2),h*(r[1]+r[3]/2));c.restore();}});
     const text=value("designText").trim();
     if(text){
       c.save();c.translate(w*(.5+number("designTextX")/200),h*(.5+number("designTextY")/200));c.rotate(number("designTextAngle")*Math.PI/180);
       const fontSize=min*number("designTextSize")/100, lineHeight=fontSize*1.16;
-      c.font="bold "+fontSize+"px "+value("designFont");c.textBaseline="middle";c.textAlign="center";c.fillStyle=value("designTextColor");
+      c.font="bold "+fontSize+"px "+value("designFont");c.textBaseline="middle";c.textAlign="center";
+      let fill=value("designTextColor"),effect=value("designTextEffect");
+      if(effect==="gradient"){fill=c.createLinearGradient(0,-fontSize,0,fontSize);fill.addColorStop(0,value("designTextColor"));fill.addColorStop(1,value("designTextColor2"));}
+      if(effect==="stripe"||effect==="dots"){const tile=document.createElement("canvas"),t=tile.getContext("2d");tile.width=tile.height=Math.max(8,Math.round(fontSize*.33));t.fillStyle=value("designTextColor");t.fillRect(0,0,tile.width,tile.height);t.fillStyle=value("designTextColor2");if(effect==="stripe")t.fillRect(0,0,tile.width,tile.height*.45);else{t.beginPath();t.arc(tile.width/2,tile.height/2,tile.width*.24,0,Math.PI*2);t.fill();}fill=c.createPattern(tile,"repeat")||value("designTextColor");}
+      c.fillStyle=fill;
       c.strokeStyle=value("designTextColor").toLowerCase()==="#000000"?"#ffffff":"#171715";c.lineWidth=Math.max(1,fontSize*.055);c.lineJoin="round";
       const lines=linesFor(c,text,w*(p.round?.74:.92));
-      lines.forEach((line,i)=>{const y=(i-(lines.length-1)/2)*lineHeight;if($("designTextOutline").checked)c.strokeText(line,0,y);c.fillText(line,0,y);});
+      lines.forEach((line,i)=>{const y=(i-(lines.length-1)/2)*lineHeight,depth=number("designDepth");c.save();if(depth){c.fillStyle=value("designShadowColor");for(let d=depth;d>0;d--)c.fillText(line,d*fontSize*.012,y+d*fontSize*.012);c.fillStyle=fill;}if(number("designShadow")>0){c.shadowColor=value("designShadowColor");c.shadowBlur=fontSize*number("designShadow")/30;c.shadowOffsetX=fontSize*number("designShadowX")/100;c.shadowOffsetY=fontSize*number("designShadowY")/100;}if($("designTextOutline").checked)c.strokeText(line,0,y);c.fillText(line,0,y);c.restore();});
       c.restore();
     }
+    const sticker=value("designSticker");if(sticker){c.save();c.translate(w*(.5+number("designStickerX")/200),h*(.5+number("designStickerY")/200));c.rotate(number("designStickerAngle")*Math.PI/180);c.font="bold "+min*number("designStickerSize")/100+"px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillStyle=value("designStickerColor");c.fillText(sticker,0,0);c.restore();}
     c.restore();
   }
   function draw(){
@@ -1640,7 +1687,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
     edited();
   }
   function layer(which){
-    activeLayer=which;$("designMovePhoto").setAttribute("aria-pressed",String(which==="photo"));$("designMoveText").setAttribute("aria-pressed",String(which==="text"));
+    activeLayer=which;$("designMovePhoto").setAttribute("aria-pressed",String(which==="photo"));$("designMoveText").setAttribute("aria-pressed",String(which==="text"));$("designMoveSticker").setAttribute("aria-pressed",String(which==="sticker"));
   }
   function flatMode(){
     if(model){window.diyanStudio3DStop();model=false;modelParent.insertBefore(modelPane,modelNext);modelPane.hidden=true;}
@@ -1662,7 +1709,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
     if($("productDialog").open)closeProduct();
     if(!dialog.open)dialog.showModal();
     updateProduct(newKey);dialog.scrollTop=0;
-    if(choose){file.value="";file.click();}
+    if(choose){$("designThemes").querySelector("button[aria-pressed=true]")?.focus();}
   };
   Object.entries(products).forEach(([k,p])=>{
     const a=$("custom-"+k);a.addEventListener("click",e=>{e.preventDefault();window.openDesignStudio(k,true);});
@@ -1674,51 +1721,36 @@ document.getElementById("productDialog").addEventListener("click",function(event
   select.addEventListener("change",()=>updateProduct(select.value));
   $("designChoosePhoto").addEventListener("click",()=>{file.value="";file.click();});
   $("designFlatTab").addEventListener("click",flatMode);$("designModelTab").addEventListener("click",modelMode);
-  $("designMovePhoto").addEventListener("click",()=>layer("photo"));$("designMoveText").addEventListener("click",()=>layer("text"));
+  $("designMovePhoto").addEventListener("click",()=>layer("photo"));$("designMoveText").addEventListener("click",()=>layer("text"));$("designMoveSticker").addEventListener("click",()=>layer("sticker"));
   function resetPhoto(){
     [["designPhotoScale",1],["designPhotoAngle",0],["designPhotoX",0],["designPhotoY",0],["designBrightness",100],["designFilter","none"],["designFit","cover"]].forEach(([id,v])=>$(id).value=v);
   }
-  function removePhoto(){
-    photoLoad++;if(photo&&typeof photo.close==="function")photo.close();photo=null;file.value="";resetPhoto();
-    $("designFileStatus").textContent="Choose a JPG, PNG or supported image.";edited();
+  function removePhoto(){photoLoad++;photos[slot]=null;photo=null;file.value="";resetPhoto();renderSlots();edited();}
+  async function decodePhoto(chosen){
+    if(chosen.size>25*1024*1024)throw Error("Each photo must be under 25 MB.");if(!chosen.type.startsWith("image/")||chosen.type==="image/svg+xml")throw Error("Choose a JPG, PNG, WebP or supported photo.");
+    let img=null,url=null;try{if(typeof createImageBitmap==="function"){try{img=await createImageBitmap(chosen);}catch(e){}}if(!img){url=URL.createObjectURL(chosen);img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url;});}
+      const iw=img.width||img.naturalWidth,ih=img.height||img.naturalHeight;if(!iw||!ih)throw Error("Unreadable image");const n=document.createElement("canvas"),factor=Math.min(1,4096/Math.max(iw,ih));n.width=Math.max(1,Math.round(iw*factor));n.height=Math.max(1,Math.round(ih*factor));n.getContext("2d").drawImage(img,0,0,n.width,n.height);return n;
+    }finally{if(img&&typeof img.close==="function")img.close();if(url)URL.revokeObjectURL(url);}
   }
-  file.addEventListener("change",async()=>{
-    const chosen=file.files&&file.files[0];if(!chosen)return;
-    if(chosen.size>25*1024*1024){$("designFileStatus").textContent="Choose an image under 25 MB.";return;}
-    if(!chosen.type.startsWith("image/")||chosen.type==="image/svg+xml"){ $("designFileStatus").textContent="Please choose a JPG, PNG, WebP or other supported photo.";return;}
-    const token=++photoLoad;$("designFileStatus").textContent="Opening photo...";
-    let img=null,url=null;
-    try{
-      if(typeof createImageBitmap==="function"){try{img=await createImageBitmap(chosen);}catch(e){}}
-      if(!img){url=URL.createObjectURL(chosen);img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url;});}
-      if(token!==photoLoad){if(typeof img.close==="function")img.close();return;}
-      const iw=img.width||img.naturalWidth,ih=img.height||img.naturalHeight;
-      if(!iw||!ih)throw Error("Unreadable image");
-      const normalized=document.createElement("canvas"),factor=Math.min(1,4096/Math.max(iw,ih));
-      normalized.width=Math.max(1,Math.round(iw*factor));normalized.height=Math.max(1,Math.round(ih*factor));
-      normalized.getContext("2d").drawImage(img,0,0,normalized.width,normalized.height);
-      if(typeof img.close==="function")img.close();
-      photo=normalized;resetPhoto();layer("photo");$("designFileStatus").textContent="Photo added. Adjust it below.";
-      edited();
-    }catch(e){if(token===photoLoad)$("designFileStatus").textContent="This photo could not be opened. Try JPG or PNG.";}
-    finally{if(url)URL.revokeObjectURL(url);}
+  file.addEventListener("change",async()=>{const chosen=Array.from(file.files||[]);if(!chosen.length)return;saveSlot();const token=++photoLoad,first=slot,count=layouts[theme].cells.length;$("designFileStatus").textContent="Opening photos…";let added=0;
+    try{for(let i=0;i<Math.min(chosen.length,count);i++){const index=(first+i)%count,img=await decodePhoto(chosen[i]);if(token!==photoLoad)return;photos[index]={image:img,settings:freshPhoto()};added++;}if(token!==photoLoad)return;slot=first;photo=photos[slot]?.image||null;for(const id of photoFields)$(id).value=(photos[slot]?.settings||freshPhoto())[id];layer("photo");renderSlots();edited();if(chosen.length>count)$("designFileStatus").textContent="Added "+added+" photos; choose a larger theme for more.";}catch(e){if(token===photoLoad){slot=first;photo=photos[slot]?.image||null;for(const id of photoFields)$(id).value=(photos[slot]?.settings||freshPhoto())[id];renderSlots();edited();$("designFileStatus").textContent=e.message||"Could not open photo.";}}
   });
   $("designRemovePhoto").addEventListener("click",removePhoto);
   $("designRemoveText").addEventListener("click",()=>{$("designText").value="";edited();});
   $("designRotate90").addEventListener("click",()=>{$("designPhotoAngle").value=((number("designPhotoAngle")+90+180)%360)-180;edited();});
   $("designReset").addEventListener("click",()=>{
-    removePhoto();$("designText").value="";$("designInstructions").value="";$("designTextColor").value=products[key].ink;
+    photoLoad++;photos=Array(4).fill(null);photo=null;slot=0;selectTheme("full");removePhoto();$("designText").value="";$("designInstructions").value="";$("designTextColor").value=products[key].ink;
     $("designFont").value="sans-serif";$("designTextSize").value=12;$("designTextAngle").value=0;$("designTextX").value=0;$("designTextY").value=48;
-    $("designTextOutline").checked=true;$("designBg").checked=false;$("designBgColor").value="#ffffff";layer("photo");edited();
+    $("designTextOutline").checked=true;$("designBg").checked=false;$("designBgColor").value="#ffffff";for(const [id,v] of Object.entries({designTextEffect:"solid",designTextColor2:"#d8a649",designShadowColor:"#21190f",designShadow:0,designShadowX:4,designShadowY:4,designDepth:0,designSticker:"",designStickerColor:"#c58e37",designStickerSize:20,designStickerAngle:0,designStickerX:55,designStickerY:-50}))$(id).value=v;layer("photo");edited();
   });
-  inputIds.forEach(id=>$(id).addEventListener("input",()=>{if(id==="designText")layer("text");edited();}));
+  inputIds.forEach(id=>$(id).addEventListener("input",()=>{if(id.startsWith("designText")||id.startsWith("designShadow")||id==="designDepth")layer("text");if(id.startsWith("designSticker"))layer("sticker");if(photoFields.includes(id)){layer("photo");saveSlot();}edited();}));
   canvas.addEventListener("pointerdown",e=>{
-    if(!e.isPrimary||(activeLayer==="photo"&&!photo)||(activeLayer==="text"&&!value("designText").trim()))return;
+    if(!e.isPrimary||(activeLayer==="photo"&&!photo)||(activeLayer==="text"&&!value("designText").trim())||(activeLayer==="sticker"&&!value("designSticker")))return;
     const rect=canvas.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,w:rect.width,h:rect.height,layer:activeLayer};
     canvas.setPointerCapture(e.pointerId);
   });
   function move(which,dx,dy){
-    const prefix=which==="photo"?"designPhoto":"designText";
+    const prefix=which==="photo"?"designPhoto":which==="sticker"?"designSticker":"designText";if(which==="photo"){const r=layouts[theme].cells[slot];dx/=r[2];dy/=r[3];}
     for(const [axis,delta] of [["X",dx],["Y",dy]]){const el=$(prefix+axis);el.value=Math.max(Number(el.min),Math.min(Number(el.max),Number(el.value)+delta));}
     edited();
   }
@@ -1729,8 +1761,14 @@ document.getElementById("productDialog").addEventListener("click",function(event
     const text=value("designText").trim(),notes=value("designInstructions").trim();
     return "Hello DIYAN! I have created my own design.\nProduct: "+products[key].name+"\nDesign reference: "+reference+(text?"\nName/text: "+text:"")+(notes?"\nInstructions: "+notes:"")+"\nI will attach the design PNG. Please confirm print size, final price and order.";
   }
+  $("designAddBag").addEventListener("click",async()=>{
+    if(!content()){setStatus("Add a photo, text, sticker or background first.");return;}if(!completeTheme()){setStatus("Fill all photo slots or choose another theme.");return;}
+    const btn=$("designAddBag"),product=key,name=products[key].name,price=productPrices[name],reference="DIYAN-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,7).toUpperCase();if(!price){setStatus("Price unavailable. Refresh and try again.");return;}
+    btn.disabled=true;let item=null;try{setStatus("Saving personalized design…");const out=document.createElement("canvas");size(out,3600);paint(out);const thumb=document.createElement("canvas");size(thumb,320);const tc=thumb.getContext("2d");tc.fillStyle=products[product].bg;tc.fillRect(0,0,thumb.width,thumb.height);tc.drawImage(out,0,0,thumb.width,thumb.height);const thumbnail=thumb.toDataURL("image/jpeg",.72);const blob=await new Promise(resolve=>out.toBlob(resolve,"image/png"));if(!blob)throw Error("PNG could not be created");await storeDesignFile(reference,blob);item={name,price,qty:1,designRef:reference,designThumb:thumbnail};cart.push(item);try{renderCart();}catch(e){cart=cart.filter(x=>x!==item);renderCart();throw e;}dialog.close();openCartAndPay();showStatus("Personalized design added. Save the PNG and send its reference to DIYAN on WhatsApp before printing.",true);}
+    catch(e){setStatus("Could not save the design to your bag. Try Prepare & send my design instead.");}finally{btn.disabled=false;}
+  });
   $("designPrepare").addEventListener("click",()=>{
-    if(!content()){setStatus("Add your photo, name or background first, or choose Let DIYAN design for me.");return;}
+    if(!content()){setStatus("Add your photo, name, sticker or background first.");return;}if(!completeTheme()){setStatus("Add all photos for the selected theme or choose a smaller theme.");return;}
     clearPrepared();const version=editVersion,reference="DIYAN-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase(),product=key;
     const out=document.createElement("canvas");size(out,3600);paint(out);setStatus("Preparing your PNG...");
     out.toBlob(blob=>{
@@ -1750,7 +1788,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
     try{await navigator.share({files:[prepared.file],title:products[key].name,text:prepared.message+"\nDIYAN WhatsApp: +91 8000138852"});setStatus("If WhatsApp opened, select DIYAN (+91 8000138852) and send the design.");}
     catch(e){if(e.name!=="AbortError")setStatus("Direct sharing is unavailable. Save the PNG and attach it in the DIYAN chat.");}
   });
-  updateProduct(key);
+  renderSlots();updateProduct(key);
 })();
 
 // Start website
