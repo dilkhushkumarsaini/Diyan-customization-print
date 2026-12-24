@@ -1797,5 +1797,37 @@ renderCart();
 loadProducts();
 
 </script>
+<style>
+.product.stock-unavailable .add,#quickAdd.stock-unavailable{background:#a62929!important;color:#fff!important;opacity:1!important;cursor:not-allowed;transform:none!important}
+.product.stock-unavailable .customisation[hidden],#quickCustom[hidden]{display:none!important}
+.stock-note{display:inline-block;color:#a62929;font-weight:800;font-size:13px;margin:4px 0}
+</style>
+<script>
+/* DIYAN storefront stock — remove a product from this list when restocked. */
+(function(){
+  const unavailable=new Map([['hoodie','Custom Hoodie'],['cap','Custom Cap'],['bag','Custom Bag'],['mousepad','Custom Mouse Pad']]);
+  const soldOut=name=>Array.from(unavailable.values()).includes(name);
+  const $=id=>document.getElementById(id);
+  const notice='This product is currently out of stock.';
+  for(const [key,name] of unavailable){
+    const custom=$('custom-'+key),card=custom.closest('.product'),button=card.querySelector('.add');
+    card.classList.add('stock-unavailable');button.disabled=true;button.textContent='OUT OF STOCK';custom.hidden=true;
+    const note=document.createElement('p');note.className='stock-note';note.textContent='Currently unavailable';card.querySelector('.product-meta').after(note);
+    const option=$('designProduct').querySelector('option[value="'+key+'"]');if(option){option.disabled=true;option.textContent=name+' — Out of Stock';}
+  }
+  const oldAdd=addCart;addCart=function(name){if(soldOut(name)){alert(notice);return;}return oldAdd(name);};
+  function updateQuick(name){const off=soldOut(name),button=$('quickAdd');button.disabled=off;button.textContent=off?'OUT OF STOCK':'Add to Bag';button.classList.toggle('stock-unavailable',off);$('quickCustom').hidden=off;if(off)$('quickDescription').textContent=notice+' You can still view the product photos and 3D preview.';}
+  const oldProduct=openProduct,oldGift=openGiftProduct;
+  openProduct=function(name,key){oldProduct(name,key);updateQuick(name);};
+  openGiftProduct=function(name,key){oldGift(name,key);updateQuick(name);};
+  const oldStudio=window.openDesignStudio;window.openDesignStudio=function(key,choose){if(unavailable.has(key)){alert(notice);return;}return oldStudio(key,choose);};
+  const oldRender=renderCart;renderCart=function(){oldRender();const rows=$('cartItems').querySelectorAll('.cart-item');cart.forEach((item,i)=>{if(!soldOut(item.name)||!rows[i])return;const n=document.createElement('p');n.className='stock-note';n.textContent='Out of Stock — remove this item to checkout.';rows[i].append(n);rows[i].querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='+'||b.textContent.trim()==='Send reference')b.disabled=true;});});};
+  const oldQty=changeQty;changeQty=function(i,amount){if(amount>0&&soldOut(cart[i]?.name)){alert(notice);return;}return oldQty(i,amount);};
+  const oldShare=shareCartDesign;shareCartDesign=function(i){if(soldOut(cart[i]?.name)){alert(notice);return;}return oldShare(i);};
+  function cartAvailable(){if(!cart.some(item=>soldOut(item.name)))return true;showStatus('Remove out-of-stock products from your bag before placing an order.',false);alert('Remove out-of-stock products from your bag before placing an order.');return false;}
+  const oldPay=payNow,oldCheckout=checkout;payNow=function(){if(cartAvailable())return oldPay();};checkout=function(){if(cartAvailable())return oldCheckout();};
+  renderCart();
+})();
+</script>
 </body>
 </html>
