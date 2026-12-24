@@ -1881,5 +1881,17 @@ loadProducts();
   const originalSave=saveOrder;saveOrder=function(order){originalSave(order);refresh();if(order&&order.id){saved.value=order.id;id.value=order.id;check();}};refresh();updateLink();
 })();
 </script>
+<script>
+(function(){
+  const originalOrderShare=showOrderShare;
+  showOrderShare=function(message){
+    const originalUrl=originalOrderShare(message);
+    if(!message.startsWith('Hello DIYAN! My payment was successful.'))return originalUrl;
+    const link=document.getElementById('orderShareLink');
+    link.href='https://wa.me/916367738852?text='+encodeURIComponent(message);
+    return link.href;
+  };
+})();
+</script>
 </body>
 </html>
