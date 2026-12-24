@@ -1849,5 +1849,37 @@ loadProducts();
   }
 })();
 </script>
+<style>
+#track-order .track-box{max-width:660px;padding:24px;border:1px solid var(--line);background:var(--paper);border-radius:var(--radius);}
+#track-order label{display:block;font-weight:750;margin:12px 0 6px;}
+#track-order input,#track-order select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);}
+#track-order .track-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;}
+#track-order .track-result{margin-top:16px;padding:12px;border-radius:8px;background:var(--cream);white-space:pre-line;}
+#track-order .track-help{color:var(--muted);font-size:13px;}
+</style>
+<script>
+(function(){
+  for(const link of document.querySelectorAll('#categories .category')){
+    const icon=link.querySelector('span');
+    const label=link.textContent.slice(icon?.textContent.length||0).trim();
+    if(label==='Shoes'){link.remove();continue;}
+    if(label==='Clothing'){link.replaceChildren(icon,document.createTextNode(' T-Shirt'));continue;}
+    if(label==='Electronics'){link.replaceChildren(icon,document.createTextNode(' Phone Cover'));link.href='https://wa.me/918000138852?text='+encodeURIComponent('Hello DIYAN! I want to enquire about a custom phone cover.');}
+  }
+  const nav=document.querySelector('nav');
+  const navLink=document.createElement('a');navLink.href='#track-order';navLink.textContent='Track Order';
+  const paymentLink=nav.querySelector('a[href="#payment"]');nav.insertBefore(navLink,paymentLink);
+  const section=document.createElement('section');section.id='track-order';
+  section.innerHTML='<div class="section-head"><div><h2>Track your order.</h2></div></div><div class="track-box"><p>Check the order record saved on this device or request the latest delivery status from DIYAN.</p><label for="trackSaved">Recent orders on this device</label><select id="trackSaved"><option value="">Select an order</option></select><form id="trackForm"><label for="trackId">Order ID</label><input id="trackId" placeholder="Enter your order ID" required maxlength="100" autocomplete="off"><div class="track-actions"><button type="submit" class="btn">Check order</button><a id="trackContact" class="btn outline" href="https://wa.me/918000138852" target="_blank" rel="noopener noreferrer">Request status on WhatsApp</a></div></form><div id="trackResult" class="track-result" role="status" hidden></div><p class="track-help">Payment records on this device are not live shipping updates. DIYAN will confirm the latest production and delivery status on WhatsApp.</p></div>';
+  document.getElementById('payment').before(section);
+  const saved=document.getElementById('trackSaved'),id=document.getElementById('trackId'),result=document.getElementById('trackResult'),contact=document.getElementById('trackContact');
+  function records(){try{const orders=JSON.parse(localStorage.getItem(ORDERS_KEY)||'[]');return Array.isArray(orders)?orders:[];}catch{return [];}}
+  function refresh(){saved.replaceChildren(new Option('Select an order',''));for(const order of records()){if(typeof order.id==='string')saved.add(new Option(order.id+' — '+String(order.status||'Saved'),order.id));}}
+  function updateLink(){const ref=id.value.trim();contact.href='https://wa.me/918000138852?text='+encodeURIComponent('Hello DIYAN! Please share the latest status and delivery tracking for my order'+(ref?' '+ref:'')+'.');}
+  function check(){const ref=id.value.trim();if(!ref)return;const order=records().find(o=>o.id===ref);result.hidden=false;result.textContent=order?'Order ID: '+ref+'\nLast saved status: '+String(order.status||'Saved')+'\nContact DIYAN for current production and delivery status.':'No record found on this device. Use WhatsApp to request the current status from DIYAN.';updateLink();}
+  saved.addEventListener('change',()=>{id.value=saved.value;check();});id.addEventListener('input',updateLink);document.getElementById('trackForm').addEventListener('submit',event=>{event.preventDefault();check();});
+  const originalSave=saveOrder;saveOrder=function(order){originalSave(order);refresh();if(order&&order.id){saved.value=order.id;id.value=order.id;check();}};refresh();updateLink();
+})();
+</script>
 </body>
 </html>
