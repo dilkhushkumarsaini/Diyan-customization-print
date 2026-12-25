@@ -2110,5 +2110,50 @@ payNow=async function(){
 renderAccount();if(token){const session=token;api('/customer/me').then(data=>{if(session!==token)return;account=data;renderAccount();refreshOrders();restoreProfile(data.profile,session).then(()=>{if(session===token&&account?.mobile&&!$('deliveryMobile').value)$('deliveryMobile').value=account.mobile;});}).catch(e=>{if(session!==token)return;if(e.status===401)clearAccount();else $('diyanOrdersMessage').textContent='Unable to restore your session. Please sign in again.';});}
 })();
 </script>
+<script>
+/* DIYAN live product pricing: server owns the amount, and current prices are refreshed before checkout. */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const keys={'Custom T-Shirt':'tshirt','Custom Hoodie':'hoodie','Custom Cap':'cap','Custom Bag':'bag','Round Photo Keychain':'round','Rectangular Photo Keychain':'rectangle','Custom Photo Mug':'mug','Custom Mouse Pad':'mousepad'};
+const fixedUnavailable=new Set(['Custom Hoodie','Custom Cap','Custom Bag','Custom Mouse Pad']);
+const catalog=new Map();let loaded=false,pending=null,checkingPay=false;
+const isGift=name=>Object.prototype.hasOwnProperty.call(giftProductKeys,name);
+const unavailable=name=>fixedUnavailable.has(name)||(loaded&&!serverProducts.has(name));
+const giftUrl=name=>'https://wa.me/918000138852?text='+encodeURIComponent('Hello DIYAN! I want a '+name+' (₹'+productPrices[name]+' per piece). Please help me personalize it with my photo.');
+const priceText=name=>isGift(name)?'₹'+productPrices[name]+' / piece':'Starting ₹'+productPrices[name];
+const notice=document.createElement('p');notice.id='livePriceNotice';notice.hidden=true;notice.setAttribute('role','status');notice.style.cssText='max-width:900px;margin:0 auto 12px;color:#805b23;font-size:14px;padding:0 14px';$('products').prepend(notice);
+function updateQuick(){const name=$('quickName').textContent.trim();if(!$('productDialog').open||!Object.prototype.hasOwnProperty.call(keys,name))return;const off=unavailable(name),btn=$('quickAdd'),custom=$('quickCustom');$('quickPrice').textContent=priceText(name);custom.href=isGift(name)?giftUrl(name):clothingCustomUrl(name);btn.disabled=off;btn.textContent=off?'OUT OF STOCK':'Add to Bag';custom.hidden=off;}
+function updateDesign(){const select=$('designProduct');if(!select)return;const name=Object.keys(keys).find(n=>keys[n]===select.value);if(name&&$('designPrice'))$('designPrice').textContent='₹'+productPrices[name];}
+function updateCards(){for(const [name,key] of Object.entries(keys)){
+ const label=$('price-'+key),custom=$('custom-'+key),card=label?.closest('.product');if(!label||!card)continue;
+ label.textContent=priceText(name);if(custom)custom.href=isGift(name)?giftUrl(name):clothingCustomUrl(name);
+ if(fixedUnavailable.has(name))continue;const off=unavailable(name),button=card.querySelector('.add');
+ if(button){button.disabled=off;button.textContent=off?'OUT OF STOCK':'Add to Bag';}if(custom)custom.hidden=off;card.classList.toggle('stock-unavailable',off);
+ let note=card.querySelector('.server-stock-note');if(off&&!note){note=document.createElement('p');note.className='stock-note server-stock-note';note.textContent='Currently unavailable';card.querySelector('.product-meta')?.after(note);}if(!off&&note)note.remove();
+ const option=$('designProduct')?.querySelector('option[value="'+key+'"]');if(option){option.disabled=off;option.textContent=name+(off?' — Out of Stock':'');}
+ }updateQuick();updateDesign();}
+const originalRenderCart=renderCart;renderCart=function(){originalRenderCart();if(!loaded)return;const rows=$('cartItems').querySelectorAll('.cart-item');cart.forEach((item,i)=>{if(!rows[i]||fixedUnavailable.has(item.name)||!unavailable(item.name))return;const note=document.createElement('p');note.className='stock-note';note.textContent='No longer available — remove before online checkout.';rows[i].append(note);rows[i].querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='+')b.disabled=true;});});};
+async function refreshPrices(){if(pending)return pending;pending=(async()=>{try{
+ const response=await fetch(PAYMENT_SERVER+'/catalog',{cache:'no-store',credentials:'omit'});if(!response.ok)throw Error('Price service unavailable');const data=await response.json();if(!Array.isArray(data.products))throw Error('Invalid catalogue');
+ const next=new Map();for(const row of data.products){const price=Number(row.price),active=Number(row.active);if(typeof row.name==='string'&&Number.isSafeInteger(price)&&price>0&&(active===0||active===1))next.set(row.name,{price,active});}if(!next.size)throw Error('Empty catalogue');
+ let stockChanged=!loaded;for(const [name,info] of next){const prev=catalog.get(name);if(!prev||prev.active!==info.active)stockChanged=true;if(Object.prototype.hasOwnProperty.call(productPrices,name))productPrices[name]=info.price;}
+ for(const name of catalog.keys())if(!next.has(name))stockChanged=true;
+ catalog.clear();serverProducts.clear();for(const [name,info] of next){catalog.set(name,info);if(info.active===1)serverProducts.add(name);}loaded=true;
+ let changedCart=false;for(const item of cart){const info=catalog.get(item.name);if(info&&item.price!==info.price){item.price=info.price;changedCart=true;}}
+ updateCards();if(changedCart||stockChanged)renderCart();if(changedCart&&cart.length)showStatus('Prices have been updated. Please review your bag total before ordering.',true);notice.hidden=true;
+ return {ok:true,changedCart};
+ }catch(error){notice.textContent='Live price check is temporarily unavailable. Please refresh before making a payment.';notice.hidden=false;return {ok:false,changedCart:false};}finally{pending=null;}})();return pending;}
+const oldAdd=addCart;addCart=function(name){if(unavailable(name)){alert('This product is currently unavailable.');return;}return oldAdd(name);};
+const oldQty=changeQty;changeQty=function(index,delta){if(delta>0&&cart[index]&&unavailable(cart[index].name)){alert('This product is currently unavailable.');return;}return oldQty(index,delta);};
+const oldProduct=openProduct,oldGift=openGiftProduct;openProduct=function(...args){const r=oldProduct(...args);updateQuick();refreshPrices();return r;};openGiftProduct=function(...args){const r=oldGift(...args);updateQuick();refreshPrices();return r;};
+const oldStudio=window.openDesignStudio;window.openDesignStudio=function(key,...args){const name=Object.keys(keys).find(n=>keys[n]===key);if(name&&unavailable(name)){alert('This product is currently unavailable.');return;}const r=oldStudio(key,...args);refreshPrices();return r;};
+$('designAddBag')?.addEventListener('click',e=>{const name=Object.keys(keys).find(n=>keys[n]===$('designProduct').value);if(name&&unavailable(name)){e.preventDefault();e.stopImmediatePropagation();alert('This product is currently unavailable.');}},true);
+const oldCart=toggleCart,oldOpenCart=openCartAndPay;toggleCart=function(){const r=oldCart();refreshPrices();return r;};openCartAndPay=function(){const r=oldOpenCart();refreshPrices();return r;};
+const oldPay=payNow;payNow=async function(){if($('diyanAccountButton')?.textContent!=='My account'||!cart.length)return oldPay();if(checkingPay||paymentInProgress)return;checkingPay=true;try{const latest=await refreshPrices();if(!latest.ok){showStatus('Could not confirm live prices. Please refresh and try again. No payment was taken.',false);return;}if(cart.some(item=>unavailable(item.name))){showStatus('Remove unavailable products before placing an online order.',false);return;}if(latest.changedCart){showStatus('Your price has changed. Please review the new bag total, then tap Pay Now again.',true);return;}return await oldPay();}finally{checkingPay=false;}};
+loadProducts=refreshPrices;
+refreshPrices();setInterval(()=>{if(!document.hidden)refreshPrices();},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPrices();});window.addEventListener('focus',()=>refreshPrices());
+})();
+</script>
 </body>
 </html>
