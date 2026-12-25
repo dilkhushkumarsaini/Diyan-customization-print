@@ -67,8 +67,8 @@ td,th{padding:9px;border-bottom:1px solid #444;text-align:left;font-size:13px}
 <h3>Orders</h3>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Order ID</th><th>Amount</th><th>Status</th><th>Payment ID</th><th>Date</th></tr></thead>
-<tbody id="orders"><tr><td colspan="5">Loading...</td></tr></tbody>
+<thead><tr><th>Order ID</th><th>Amount</th><th>Status</th><th>Payment ID</th><th>Date</th><th>Customer &amp; tracking</th></tr></thead>
+<tbody id="orders"><tr><td colspan="6">Loading...</td></tr></tbody>
 </table>
 </div>
 </div>
@@ -213,7 +213,7 @@ async function loadOrders(){
   body.innerHTML = "";
 
   if(!list.length){
-    body.innerHTML = '<tr><td colspan="5">अभी कोई Order नहीं है।</td></tr>';
+    body.innerHTML = '<tr><td colspan="6">अभी कोई Order नहीं है।</td></tr>';
     return;
   }
 
@@ -221,7 +221,7 @@ async function loadOrders(){
     const tr = document.createElement("tr");
     const values = [
       o.id || "",
-      "₹" + (Number(o.amount || 0) / 100).toFixed(2),
+      "₹" + Number(o.amount || 0).toFixed(2),
       o.status || "",
       o.payment_id || "-",
       o.created_at || ""
@@ -231,8 +231,25 @@ async function loadOrders(){
       td.textContent = v;
       tr.appendChild(td);
     });
+    tr.appendChild(customerOrderCell(o));
     body.appendChild(tr);
   });
+}
+
+function customerOrderCell(o){
+  const td=document.createElement('td');td.style.minWidth='230px';td.style.whiteSpace='normal';td.style.overflowWrap='anywhere';
+  function line(text){const p=document.createElement('div');p.textContent=text;p.style.margin='5px 0';td.appendChild(p);}
+  if(!o.customer_email){line('पुराना ऑर्डर — ग्राहक अकाउंट से लिंक नहीं है।');return td;}
+  line(o.customer_email);
+  try{const p=JSON.parse(o.shipping||'{}');line([p.name,p.mobile,p.address,p.landmark,p.district,p.state,p.pin].filter(Boolean).join(' · '));}catch(e){}
+  if(o.status!=='PAID'){line('Payment pending — भुगतान के बाद tracking अपडेट करें।');return td;}
+  const status=document.createElement('select');status.setAttribute('aria-label','Order status');status.style.width='100%';status.style.padding='8px';
+  for(const value of ['Processing','Printing','Packed','Shipped','Delivered','Cancelled'])status.add(new Option(value,value));status.value=o.fulfillment||'Processing';
+  const tracking=document.createElement('input');tracking.placeholder='Courier / Tracking number';tracking.setAttribute('aria-label','Tracking number');tracking.maxLength=160;tracking.value=o.tracking||'';tracking.style.width='100%';
+  const save=document.createElement('button');save.textContent='Tracking Save करें';save.type='button';
+  const note=document.createElement('div');note.setAttribute('role','status');
+  save.onclick=async()=>{save.disabled=true;note.textContent='Saving…';try{await api('/admin/order-status','PUT',{id:o.id,status:status.value,tracking:tracking.value.trim()});note.textContent='सेव हो गया — ग्राहक के My orders में दिखेगा।';}catch(e){note.textContent=e.message;}finally{save.disabled=false;}};
+  td.append(status,tracking,save,note);return td;
 }
 
 async function loadStats(){
@@ -242,7 +259,7 @@ async function loadStats(){
   document.getElementById("paidOrders").textContent = s.paid_orders ?? 0;
   document.getElementById("pendingOrders").textContent = s.pending_orders ?? 0;
   document.getElementById("totalSales").textContent =
-    (Number(s.total_sales || 0) / 100).toFixed(2);
+    Number(s.total_sales || 0).toFixed(2);
 }
 </script>
 </body>
