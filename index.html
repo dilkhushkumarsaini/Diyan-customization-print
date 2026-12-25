@@ -1893,5 +1893,220 @@ loadProducts();
   };
 })();
 </script>
+<style>
+#diyanAccountButton{background:#fff;border:1px solid #b88736;color:#191815;padding:9px 13px;border-radius:10px;font-weight:700;white-space:nowrap;cursor:pointer} #diyanAccountDialog{width:min(440px,calc(100% - 28px));max-height:90vh;overflow:auto;border:1px solid #ddd8ce;border-radius:18px;padding:25px;color:#191815;background:#fff;box-shadow:0 18px 60px #19181555;margin:auto} #diyanAccountDialog::backdrop{background:#191815aa} #diyanAccountDialog h2{margin:0 0 12px;font-size:25px} #diyanAccountDialog p{font-size:14px;line-height:1.5;margin:9px 0;color:#6f6b62} #diyanAccountDialog label{display:block;font-size:13px;font-weight:700;margin-top:12px} #diyanAccountDialog input{display:block;width:100%;box-sizing:border-box;border:1px solid #ddd8ce;border-radius:9px;padding:11px;margin:5px 0;background:#fff;font-size:16px} #diyanAccountDialog button,#diyanOrders button{cursor:pointer;font-weight:700;border:1px solid #b88736;border-radius:9px;padding:10px 14px;color:#191815;background:#fff} #diyanAccountDialog .account-primary,#diyanOrders .account-primary{background:#191815;color:#fff;border-color:#191815} #diyanAccountDialog .account-close{float:right;padding:5px 12px;font-size:20px} #diyanAccountDialog [hidden],#diyanOrders [hidden]{display:none!important} .account-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px} #diyanOrders .order-card{background:#fff;border:1px solid #ddd8ce;border-radius:12px;padding:16px;margin-top:12px;overflow-wrap:anywhere} #diyanOrders .order-card h3{margin:0 0 8px;font-size:17px} #diyanOrders .order-card p{margin:5px 0;font-size:14px} #diyanOrders a{color:#805b23;text-decoration:underline} @media(max-width:600px){#diyanAccountButton{font-size:12px;padding:8px}#diyanAccountDialog{padding:18px}}
+</style>
+<dialog id="diyanAccountDialog" aria-labelledby="diyanAccountTitle"><button type="button" class="account-close" id="diyanAccountClose" aria-label="Close">×</button><h2 id="diyanAccountTitle">Sign in to DIYAN</h2><p id="diyanAccountIntro">Sign in to save delivery details and find your orders on any device.</p><form id="diyanAuthForm"><label for="diyanEmail">Email address</label><input id="diyanEmail" type="email" maxlength="254" autocomplete="username" required><label for="diyanPassword">Password</label><input id="diyanPassword" type="password" minlength="12" maxlength="128" autocomplete="current-password" required><p id="diyanPasswordHint" hidden>Use a unique password with at least 12 characters. Email verification and password reset are not yet available.</p><div class="account-actions"><button class="account-primary" type="submit" id="diyanAuthSubmit">Sign in</button><button type="button" id="diyanSwitchMode">Create account</button></div></form><div id="diyanSignedIn" hidden><p id="diyanAccountEmail"></p><div class="account-actions"><button class="account-primary" type="button" id="diyanViewOrders">My orders</button><button type="button" id="diyanLogout">Sign out</button></div></div><p id="diyanAccountStatus" role="status" aria-live="polite"></p></dialog>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), dialog=$('diyanAccountDialog');
+const navButton=document.createElement('button');navButton.id='diyanAccountButton';navButton.type='button';navButton.textContent='Sign in';document.querySelector('header .cart').before(navButton);
+const track=document.querySelector('#track-order .track-box');document.querySelector('#track-order h2').textContent='My orders & tracking.';
+track.innerHTML='<div id="diyanOrders"><p id="diyanOrdersMessage">Sign in to see your online orders and delivery status.</p><div class="account-actions"><button id="diyanTrackLogin" class="account-primary" type="button">Sign in / Create account</button><button id="diyanRefreshOrders" type="button" hidden>Refresh orders</button></div><div id="diyanOrderList" aria-live="polite"></div><p style="margin-top:18px;font-size:13px">For an order placed before customer accounts were introduced, <a href="https://wa.me/916367738852" target="_blank" rel="noopener">contact DIYAN on WhatsApp</a> with your order ID.</p></div>';
+let token='',account=null,register=false,wantsPayment=false,loading=false;
+try{token=sessionStorage.getItem('diyan_customer_session')||'';}catch(e){}
+function storeToken(value){token=value;try{if(value)sessionStorage.setItem('diyan_customer_session',value);else sessionStorage.removeItem('diyan_customer_session');}catch(e){}}
+function message(text){$('diyanAccountStatus').textContent=text;}
+function mode(value){register=value;$('diyanAccountTitle').textContent=register?'Create your DIYAN account':'Sign in to DIYAN';$('diyanAuthSubmit').textContent=register?'Create account':'Sign in';$('diyanSwitchMode').textContent=register?'Already have an account? Sign in':'Create account';$('diyanPasswordHint').hidden=!register;$('diyanPassword').autocomplete=register?'new-password':'current-password';message('');}
+function renderAccount(){const signed=!!account;navButton.textContent=signed?'My account':'Sign in';$('diyanTrackLogin').hidden=signed;$('diyanRefreshOrders').hidden=!signed;$('diyanOrdersMessage').textContent=signed?'Your orders are synced to '+account.email+'.':'Sign in to see your online orders and delivery status.';if(!signed)$('diyanOrderList').replaceChildren();}
+function openAccount(payment){wantsPayment=!!payment;$('diyanAuthForm').hidden=!!account;$('diyanSignedIn').hidden=!account;message('');if(account){$('diyanAccountTitle').textContent='My DIYAN account';$('diyanAccountIntro').textContent='Manage your account and track your orders.';$('diyanAccountEmail').textContent=account.email;}else{mode(false);$('diyanAccountIntro').textContent=payment?'Please sign in or create an account before payment. Your bag will stay saved.':'Sign in to save your delivery details and find your orders on any device.';}if(!dialog.open)dialog.showModal();}
+async function api(path,method='GET',body,auth=true){const headers={};if(body!==undefined)headers['Content-Type']='application/json';if(auth&&token)headers.Authorization='Bearer '+token;const response=await fetch(PAYMENT_SERVER+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store'});const data=await response.json();if(!response.ok){const error=new Error(data.error||data.message||'Request failed');error.status=response.status;throw error;}return data;}
+function clearAccount(){storeToken('');account=null;resetDeliveryDetails();renderAccount();}
+async function restoreProfile(p,session){if(!p)return;for(const k of ['name','mobile','address','landmark','pin']){const field=$('delivery'+k[0].toUpperCase()+k.slice(1));if(field&&p[k]&&!field.value)field.value=p[k];}if($('deliveryPin').value===p.pin){await lookupDeliveryPin();if(session===token&&$('deliveryPin').value===p.pin){if(p.state&&(pinLookup.status==='manual'||pinLookup.pairs.some(x=>x.state===p.state)))$('deliveryState').value=p.state;if(p.district&&(pinLookup.status==='manual'||pinLookup.pairs.some(x=>x.district===p.district&&x.state===p.state)))$('deliveryDistrict').value=p.district;}}}
+function addLine(parent,text,tag='p'){const el=document.createElement(tag);el.textContent=text;parent.append(el);}
+async function refreshOrders(){if(!account||!token)return;const session=token;const list=$('diyanOrderList');$('diyanOrdersMessage').textContent='Loading your orders…';try{const data=await api('/customer/orders');if(session!==token)return;renderAccount();list.replaceChildren();const orders=data.orders||[];if(!orders.length){addLine(list,'No orders yet. Your new online orders will appear here.');return;}for(const o of orders){const card=document.createElement('article');card.className='order-card';const status=o.status==='PAID'?(o.fulfillment||'Processing'):'Payment pending';addLine(card,status,'h3');addLine(card,'Order ID: '+o.id);addLine(card,'Amount: ₹'+Number(o.amount).toLocaleString('en-IN'));if(o.created_at)addLine(card,'Date: '+String(o.created_at).slice(0,10));for(const i of o.items||[])addLine(card,i.product_name+' × '+i.quantity);if(o.tracking)addLine(card,'Tracking: '+o.tracking);list.append(card);}}catch(e){if(session!==token)return;if(e.status===401){clearAccount();return;}$('diyanOrdersMessage').textContent='Could not load orders. Please tap Refresh orders.';}}
+navButton.addEventListener('click',()=>openAccount(false));$('diyanTrackLogin').addEventListener('click',()=>openAccount(false));$('diyanRefreshOrders').addEventListener('click',refreshOrders);$('diyanAccountClose').addEventListener('click',()=>dialog.close());$('diyanSwitchMode').addEventListener('click',()=>mode(!register));$('diyanViewOrders').addEventListener('click',()=>{dialog.close();document.querySelector('#track-order').scrollIntoView({behavior:'smooth'});refreshOrders();});
+$('diyanAuthForm').addEventListener('submit',async e=>{e.preventDefault();if(loading)return;loading=true;$('diyanAuthSubmit').disabled=true;message('Please wait…');try{const data=await api('/customer/'+(register?'register':'login'),'POST',{email:$('diyanEmail').value.trim(),password:$('diyanPassword').value},false);if(!data.token)throw new Error('Could not sign in');storeToken(data.token);account={email:data.email,profile:data.profile};$('diyanPassword').value='';dialog.close();renderAccount();refreshOrders();await restoreProfile(account.profile,token);if(wantsPayment)showStatus('Signed in! Review your delivery details, then tap Pay Now.',true);}catch(e){message(e.message||'Unable to connect. Please try again.');}finally{loading=false;$('diyanAuthSubmit').disabled=false;}});
+$('diyanLogout').addEventListener('click',async()=>{try{await api('/customer/logout','POST');clearAccount();dialog.close();}catch(e){message('Sign out could not be confirmed. Try again.');}});
+$('payButton').addEventListener('click',e=>{if(!account||!token){e.preventDefault();e.stopImmediatePropagation();openAccount(true);}},true);
+payNow=async function(){
+  if(!account||!token){openAccount(true);return;}
+  if(cart.some(item=>["Custom Hoodie","Custom Cap","Custom Bag","Custom Mouse Pad"].includes(item.name))){showStatus("Remove out-of-stock items from your bag before checkout.",false);return;}
+
+  if(paymentInProgress) return;
+
+  if(cart.length === 0){
+    alert("Your cart is empty!");
+    return;
+  }
+
+  const customer=readDeliveryDetails();
+  if(!customer)return;
+  hideOrderShare();
+
+  if(cart.some(item=>Object.prototype.hasOwnProperty.call(giftProductKeys,item.name) && !serverProducts.has(item.name))){
+    showStatus("Online payment for one or more custom gifts is not available yet. Refresh the page or order on WhatsApp.",false);
+    return;
+  }
+
+  if(typeof Razorpay === "undefined"){
+    alert("Payment system is not loading. Please refresh.");
+    return;
+  }
+
+  paymentInProgress = true;
+
+  const button = document.getElementById("payButton");
+  button.disabled = true;
+  button.textContent = "Please wait...";
+
+  const purchasedItems = cart.map(item=>({...item}));
+
+  try{
+    const response = await fetch(
+      PAYMENT_SERVER + "/customer/create-order",
+      {
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({customer,
+          items:purchasedItems.map(item=>({
+            name:item.name,
+            qty:item.qty
+          }))
+        })
+      }
+    );
+
+    const order = await response.json();
+    if(response.status===401){clearAccount();resetPayButton();openAccount(true);return;}
+
+    if(!response.ok || !order.success){
+      throw new Error(
+        order.message || order.error || "Order creation failed"
+      );
+    }
+
+    // Never open the checkout if the amount returned by the server differs
+    // from the displayed cart (INR is converted to paise for Razorpay).
+    const expectedAmount = purchasedItems.reduce((sum,item)=>sum+item.price*item.qty,0)*100;
+    if(order.currency !== "INR" || !Number.isSafeInteger(Number(order.amount)) || Number(order.amount) !== expectedAmount){
+      throw new Error("Payment amount does not match your bag. No payment was taken. Please contact DIYAN or order on WhatsApp.");
+    }
+
+    // IMPORTANT: Worker returns order.key
+    const options = {
+      key:order.key||order.key_id,
+      amount:order.amount,
+      currency:order.currency,
+      name:"DIYAN",
+      description:"DIYAN Shopping Order",
+      order_id:order.order_id,
+      prefill:{name:customer.name,contact:"+91"+customer.mobile,email:account.email},
+      notes:paymentShippingNotes(customer),
+
+      handler:async function(payment){
+
+        showStatus("Verifying your payment...",true);
+
+        try{
+          const verifyResponse = await fetch(
+            PAYMENT_SERVER + "/verify-payment",
+            {
+              method:"POST",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify(payment)
+            }
+          );
+
+          const result = await verifyResponse.json();
+
+          if(!verifyResponse.ok || !result.verified){
+            throw new Error(
+              result.error || "Verification failed"
+            );
+          }
+
+          // The verified order is stored in the signed-in customer account.
+          if(account){account.profile=customer;refreshOrders();}
+
+          // Remove purchased quantities only
+          purchasedItems.forEach(purchased=>{
+            const current = cart.find(
+              item=>item.name === purchased.name && (item.designRef||"")===(purchased.designRef||"")
+            );
+
+            if(current){
+              current.qty -= purchased.qty;
+
+              if(current.qty <= 0){
+                cart = cart.filter(
+                  item=>item!==current
+                );
+              }
+            }
+          });
+
+          renderCart();
+
+          showStatus(
+            "Payment successful! Order saved. Payment ID: " +
+            payment.razorpay_payment_id,
+            true
+          );
+
+          resetPayButton();
+
+          alert("Thank you! Your DIYAN payment is successful.");
+
+          const message =
+            "Hello DIYAN! My payment was successful.\n" +
+            "Payment ID: " + payment.razorpay_payment_id +
+            "\nOrder ID: " + payment.razorpay_order_id +
+            "\n\n" + purchasedItems.map(item=>item.name+" x "+item.qty+(item.designRef?" [Design: "+item.designRef+"]":"")).join("\n")+
+            "\nTotal paid: Rs. "+(order.amount/100)+"\n\n"+deliveryMessage(customer);
+
+          const shareUrl=showOrderShare(message);
+          window.open(shareUrl,"_blank","noopener,noreferrer");
+
+        }catch(error){
+
+          showStatus(
+            "Payment may have been received, but verification needs checking. Do not pay again. Payment ID: " +
+            payment.razorpay_payment_id +
+            ". Please contact DIYAN.",
+            false
+          );
+
+          resetPayButton();
+        }
+      },
+
+      modal:{
+        ondismiss:function(){
+          showStatus(
+            "Payment window closed. Your cart is saved.",
+            false
+          );
+          resetPayButton();
+        }
+      },
+
+      theme:{color:"#d6ad46"}
+    };
+
+    const razorpay = new Razorpay(options);
+
+    razorpay.on("payment.failed",function(response){
+      showStatus(
+        "Payment failed: " +
+        (response.error.description || "Please try again."),
+        false
+      );
+      resetPayButton();
+    });
+
+    razorpay.open();
+
+  }catch(error){
+    showStatus("Error: " + error.message,false);
+    resetPayButton();
+  }
+}
+
+;
+renderAccount();if(token){const session=token;api('/customer/me').then(data=>{if(session!==token)return;account=data;renderAccount();refreshOrders();restoreProfile(data.profile,session);}).catch(e=>{if(session!==token)return;if(e.status===401)clearAccount();else $('diyanOrdersMessage').textContent='Unable to restore your session. Please sign in again.';});}
+})();
+</script>
 </body>
 </html>
