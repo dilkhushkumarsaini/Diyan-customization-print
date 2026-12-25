@@ -1907,7 +1907,7 @@ loadProducts();
 <p id="diyanPasswordHint" hidden>Use a unique password of at least 12 characters. Your account is saved after email OTP verification.</p>
 </div>
 <div id="diyanOtpWrap" hidden><p>Check your email (including spam). The six-digit OTP expires in 5 minutes. Do not share it.</p><label for="diyanOtp">Email OTP</label><input id="diyanOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code"></div>
-<div class="account-actions"><button class="account-primary" type="submit" id="diyanAuthSubmit">Send OTP</button><button type="button" id="diyanSwitchMode">Create account</button><button type="button" id="diyanForgot">Forgot password?</button><button type="button" id="diyanOtpBack" hidden>Start again</button></div>
+<div class="account-actions"><button class="account-primary" type="submit" id="diyanAuthSubmit">Sign in</button><button type="button" id="diyanSwitchMode">Create account</button><button type="button" id="diyanForgot">Forgot password?</button><button type="button" id="diyanOtpBack" hidden>Start again</button></div>
 <p style="font-size:12px">Free email verification only. Your delivery mobile number is collected separately when placing an order.</p></form>
 <div id="diyanSignedIn" hidden><p id="diyanAccountEmail"></p><p id="diyanAccountMobile"></p><div class="account-actions"><button class="account-primary" type="button" id="diyanViewOrders">My orders</button><button type="button" id="diyanLogout">Sign out</button></div></div>
 <p id="diyanAccountStatus" role="status" aria-live="polite"></p></dialog>
@@ -1925,7 +1925,7 @@ function message(text){$('diyanAccountStatus').textContent=text;}
 function mode(value){
  authMode=value;challenge='';const create=value==='register',reset=value==='reset',fresh=create||reset;
  $('diyanAccountTitle').textContent=create?'Create your DIYAN account':reset?'Reset password':'Sign in to DIYAN';
- $('diyanAuthSubmit').textContent='Send OTP';$('diyanSwitchMode').textContent=value==='login'?'Create account':'Back to sign in';$('diyanSwitchMode').hidden=false;$('diyanForgot').hidden=value!=='login';$('diyanOtpBack').hidden=true;
+ $('diyanAuthSubmit').textContent=value==='login'?'Sign in':'Send OTP';$('diyanSwitchMode').textContent=value==='login'?'Create account':'Back to sign in';$('diyanSwitchMode').hidden=false;$('diyanForgot').hidden=value!=='login';$('diyanOtpBack').hidden=true;
  $('diyanCredentials').hidden=false;$('diyanEmail').disabled=false;$('diyanPassword').disabled=false;$('diyanConfirm').disabled=false;
  $('diyanOtpWrap').hidden=true;$('diyanOtp').required=false;$('diyanOtp').disabled=true;$('diyanOtp').value='';
  $('diyanPasswordLabel').textContent=reset?'New password':'Password';$('diyanPassword').autocomplete=fresh?'new-password':'current-password';$('diyanPassword').minLength=fresh?12:1;$('diyanPassword').value='';$('diyanConfirm').value='';
