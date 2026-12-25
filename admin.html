@@ -206,8 +206,11 @@ async function addProduct(){
 
 async function loadOrders(){
   const data = await api("/admin/orders");
-  const list = data.orders || [];
-  const body = document.getElementById("orders");
+  const all = data.orders || [];
+  const body = document.getElementById('orders');
+  let filter=document.getElementById('diyanOrderFilter');
+  if(!filter){const box=document.createElement('div');box.className='row';const label=document.createElement('label');label.textContent='Order filter ';filter=document.createElement('select');filter.id='diyanOrderFilter';filter.setAttribute('aria-label','Filter orders');for(const [v,t] of [['all','All orders'],['pending','Payment pending'],['paid','Paid'],['cancelled','Cancelled']])filter.add(new Option(t,v));label.append(filter);const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Refresh orders';refresh.onclick=()=>loadOrders().catch(e=>alert(e.message));filter.onchange=refresh.onclick;box.append(label,refresh);body.closest('table').parentNode.before(box);}
+  const list=all.filter(o=>filter.value==='all'||(filter.value==='cancelled'&&o.fulfillment==='Cancelled')||(filter.value==='paid'&&o.status==='PAID')||(filter.value==='pending'&&o.status==='PENDING'&&o.fulfillment!=='Cancelled'));
   body.innerHTML = "";
 
   if(!list.length){
@@ -220,7 +223,7 @@ async function loadOrders(){
     const values = [
       o.id || "",
       "₹" + Number(o.amount || 0).toFixed(2),
-      o.status || "",
+      o.fulfillment==='Cancelled'?(o.status==='PAID'?'CANCELLED (PAID — refund review)':'CANCELLED'):(o.status || ""),
       o.payment_id || "-",
       o.created_at || ""
     ];
@@ -235,20 +238,18 @@ async function loadOrders(){
 }
 
 function customerOrderCell(o){
-  const td=document.createElement('td');td.style.minWidth='230px';td.style.whiteSpace='normal';td.style.overflowWrap='anywhere';
-  function line(text){const p=document.createElement('div');p.textContent=text;p.style.margin='5px 0';td.appendChild(p);}
-  if(!o.customer_email){line('पुराना ऑर्डर — ग्राहक अकाउंट से लिंक नहीं है।');return td;}
-  line(o.customer_email);
-  try{const p=JSON.parse(o.shipping||'{}');line([p.name,p.mobile,p.address,p.landmark,p.district,p.state,p.pin].filter(Boolean).join(' · '));}catch(e){}
-  if(o.status!=='PAID'){line('Payment pending — भुगतान के बाद tracking अपडेट करें।');return td;}
-  const status=document.createElement('select');status.setAttribute('aria-label','Order status');status.style.width='100%';status.style.padding='8px';
-  for(const value of ['Processing','Printing','Packed','Shipped','Delivered','Cancelled'])status.add(new Option(value,value));status.value=o.fulfillment||'Processing';
-  const tracking=document.createElement('input');tracking.placeholder='Courier / Tracking number';tracking.setAttribute('aria-label','Tracking number');tracking.maxLength=160;tracking.value=o.tracking||'';tracking.style.width='100%';
-  const save=document.createElement('button');save.textContent='Tracking Save करें';save.type='button';
-  const note=document.createElement('div');note.setAttribute('role','status');
-  save.onclick=async()=>{save.disabled=true;note.textContent='Saving…';try{await api('/admin/order-status','PUT',{id:o.id,status:status.value,tracking:tracking.value.trim()});note.textContent='सेव हो गया — ग्राहक के My orders में दिखेगा।';}catch(e){note.textContent=e.message;}finally{save.disabled=false;}};
-  td.append(status,tracking,save,note);return td;
+ const td=document.createElement('td');td.style.minWidth='250px';td.style.whiteSpace='normal';td.style.overflowWrap='anywhere';function line(text){const p=document.createElement('div');p.textContent=text;p.style.margin='5px 0';td.appendChild(p);}let profile={};
+ for(const item of o.items||[])line(item.product_name+' × '+item.quantity+' — ₹'+item.price);if(o.customer_email){line(o.customer_email);try{profile=JSON.parse(o.shipping||'{}');line([profile.name,profile.mobile,profile.address,profile.landmark,profile.district,profile.state,profile.pin].filter(Boolean).join(' · '));}catch(e){}}else line('पुराना ऑर्डर — ग्राहक अकाउंट से लिंक नहीं है।');
+ const note=document.createElement('div');note.setAttribute('role','status');
+ if(o.status!=='PAID'){line(o.fulfillment==='Cancelled'?'Cancelled — भुगतान नहीं मिला।':'Payment pending — Razorpay से जाँचें।');const check=document.createElement('button');check.type='button';check.textContent='Check payment';check.onclick=async()=>{check.disabled=true;note.textContent='Checking Razorpay…';try{const data=await api('/admin/order-check','POST',{id:o.id});if(data.paid){await Promise.all([loadOrders(),loadStats()]);}else note.textContent=data.active?'Payment processing — बाद में जाँचें।':'Payment अभी प्राप्त नहीं हुआ।';}catch(e){note.textContent=e.message;}finally{check.disabled=false;}};td.append(check,note);return td;}
+ if(!o.customer_email)return td;
+ if(o.fulfillment==='Payment received after cancellation')line('⚠ भुगतान कैंसिल करने के बाद मिला — ग्राहक से संपर्क करें।');
+ const status=document.createElement('select');status.setAttribute('aria-label','Order status');status.style.width='100%';status.style.padding='8px';const statuses=['Processing','Printing','Packed','Shipped','Out for delivery','Delivered','Cancelled'];if(o.fulfillment==='Payment received after cancellation')status.add(new Option(o.fulfillment,o.fulfillment));for(const v of statuses)status.add(new Option(v,v));status.value=o.fulfillment||'Processing';
+ const courier=document.createElement('input');courier.placeholder='Courier company';courier.setAttribute('aria-label','Courier company');courier.maxLength=60;const tracking=document.createElement('input');tracking.placeholder='AWB / Tracking number';tracking.setAttribute('aria-label','Tracking number');tracking.maxLength=95;const parts=String(o.tracking||'').split(' | ');if(parts.length>1){courier.value=parts.shift();tracking.value=parts.join(' | ');}else tracking.value=parts[0];
+ const save=document.createElement('button');save.textContent='Save order status';save.type='button';const wa=document.createElement('a');wa.textContent='WhatsApp update';wa.target='_blank';wa.rel='noopener noreferrer';wa.style.cssText='color:#9ee8b0;display:block;margin:7px 0';const phone=String(profile.mobile||'').replace(/\D/g,'');function updateWa(s,t){if(!/^[6-9]\d{9}$/.test(phone)){wa.hidden=true;return;}wa.hidden=false;wa.href='https://wa.me/91'+phone+'?text='+encodeURIComponent('DIYAN order '+o.id+' — '+s+(t?'\nCourier / tracking: '+t:'')+'\nThank you for shopping with DIYAN!');}updateWa(o.fulfillment||'Processing',o.tracking||'');
+ save.onclick=async()=>{if(status.value==='Payment received after cancellation'){note.textContent='Choose the appropriate status first.';return;}if(status.value==='Cancelled'&&!confirm('Cancel fulfillment? Paid order will still require manual refund review.'))return;const t=[courier.value.trim(),tracking.value.trim()].filter(Boolean).join(' | ');if(['Shipped','Out for delivery'].includes(status.value)&&(!courier.value.trim()||!tracking.value.trim())){note.textContent='Courier और tracking number दोनों डालें।';return;}save.disabled=true;wa.hidden=true;note.textContent='Saving…';try{await api('/admin/order-status','PUT',{id:o.id,status:status.value,tracking:t});note.textContent='सेव हो गया — ग्राहक के My orders में दिखेगा।';updateWa(status.value,t);}catch(e){note.textContent=e.message;}finally{save.disabled=false;}};td.append(status,courier,tracking,save,note,wa);if(o.status==='PAID'&&o.fulfillment==='Cancelled')line('Paid order — refund manually review करें।');return td;
 }
+
 
 async function loadStats(){
   const data = await api("/admin/stats");
