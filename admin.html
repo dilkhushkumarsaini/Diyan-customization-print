@@ -27,6 +27,7 @@ td,th{padding:9px;border-bottom:1px solid #444;text-align:left;font-size:13px}
 .product-editor{display:grid;gap:8px;padding:14px 0;border-top:1px solid #444}.product-editor .product-title{font-size:16px}.product-editor .price-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.product-editor .price-controls input{flex:1;min-width:110px;margin:0}.product-editor .price-controls button{margin:0}.product-saved-value{font-size:13px;color:#ccc}.product-feedback{font-size:13px;line-height:1.5;overflow-wrap:anywhere;min-height:19px}.product-feedback[data-state="ok"]{color:#83e6a2}.product-feedback[data-state="error"]{color:#ff9797}.product-feedback[data-state="pending"]{color:#f5c542}button:disabled{opacity:.55;cursor:wait}#productSaveMessage{scroll-margin-top:20px}
 .customer-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 20px;font-size:14px;line-height:1.5}.customer-summary b{color:#f5c542}.customer-list{display:grid;gap:10px}.customer-record{border:1px solid #444;border-radius:10px;padding:13px;overflow-wrap:anywhere}.customer-record h4{font-size:16px;margin:0 0 9px}.customer-field{display:flex;flex-direction:column;min-width:0}.customer-field span:first-child{font-size:12px;color:#aaa}.customer-pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.customer-pager button:disabled{opacity:.45}#loginEvents{min-width:570px}.customer-search{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.customer-search input{flex:1;min-width:180px}.customer-message{font-size:13px;color:#aaa;line-height:1.55}.customer-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.customer-header h3{margin:0}
 </style>
+<style>#adminAuthForm [hidden]{display:none!important}#adminAuthForm label{display:block;margin:8px 0 3px;font-weight:700}#adminAuthForm input{box-sizing:border-box;width:100%}</style>
 </head>
 <body>
 <div class="wrap">
@@ -35,9 +36,13 @@ td,th{padding:9px;border-bottom:1px solid #444;text-align:left;font-size:13px}
 
 <div class="card" id="loginBox">
 <h3>Admin Login</h3>
-<input id="password" type="password" placeholder="ADMIN_PASSWORD डालें">
-<button onclick="login()">Login</button>
-<p id="loginMessage" class="small"></p>
+<form id="adminAuthForm">
+<div id="adminCredentials"><label for="adminEmail">Admin email / Gmail</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Admin Gmail" required>
+<label id="adminPasswordLabel" for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password डालें" maxlength="128" required>
+<div id="adminConfirmWrap" hidden><label for="adminConfirm">Confirm new password</label><input id="adminConfirm" type="password" autocomplete="new-password" minlength="12" maxlength="128"></div></div>
+<div id="adminOtpWrap" hidden><p class="small">Email पर भेजा गया 6 अंकों का OTP डालें। यह 5 मिनट के लिए मान्य है।</p><label for="adminOtp">Email OTP</label><input id="adminOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></div>
+<div class="row"><button type="submit" id="adminSubmit">Send OTP</button><button type="button" id="adminForgot">Forgot password?</button><button type="button" id="adminBack" hidden>Back / दोबारा शुरू करें</button></div>
+</form><p id="loginMessage" class="small" role="status" aria-live="polite"></p>
 </div>
 
 <div id="panel" class="hidden">
@@ -83,7 +88,7 @@ td,th{padding:9px;border-bottom:1px solid #444;text-align:left;font-size:13px}
 
 <script>
 const SERVER = "https://diyan-payment-01.dilkhushlalsot7742.workers.dev";
-let adminToken = "";
+let adminToken = "",adminMode="admin-login",adminChallenge="",adminBusy=false;
 let customerOffset=0,loginOffset=0,customerRequest=0,loginRequest=0;
 const el=id=>document.getElementById(id);
 
@@ -107,32 +112,33 @@ async function api(path, method="GET", body=null){
   return data;
 }
 
-async function login(){
-  const pass = document.getElementById("password").value.trim();
-  if(!pass){
-    document.getElementById("loginMessage").textContent = "Password डालें।";
-    return;
-  }
-  adminToken = pass;
-  try{
-    await api("/admin/products");
-    document.getElementById("loginBox").classList.add("hidden");
-    document.getElementById("panel").classList.remove("hidden");
-    document.getElementById("message").textContent = "Login सफल!";
-    el("password").value="";customerOffset=loginOffset=0;
-    loadAll();
-  }catch(e){
-    adminToken = "";
-    document.getElementById("loginMessage").textContent = "Login नहीं हुआ: " + e.message;
-  }
+function adminAuthMode(mode){
+ adminMode=mode;adminChallenge="";const reset=mode==="admin-reset";
+ el("adminCredentials").hidden=false;el("adminEmail").disabled=false;el("password").disabled=false;el("adminConfirm").disabled=false;el("adminConfirmWrap").hidden=!reset;el("adminConfirm").required=reset;el("adminPasswordLabel").textContent=reset?"New password":"Password";el("password").autocomplete=reset?"new-password":"current-password";el("password").minLength=reset?12:1;el("password").value="";el("adminConfirm").value="";
+ el("adminOtpWrap").hidden=true;el("adminOtp").disabled=true;el("adminOtp").required=false;el("adminOtp").value="";el("adminSubmit").textContent="Send OTP";el("adminForgot").hidden=reset;el("adminBack").hidden=!reset;el("loginMessage").textContent="";
 }
-
-function logout(){
+function adminOtpView(id){adminChallenge=id;el("adminCredentials").hidden=true;el("adminEmail").disabled=true;el("password").disabled=true;el("adminConfirm").disabled=true;el("password").value="";el("adminConfirm").value="";el("adminOtpWrap").hidden=false;el("adminOtp").disabled=false;el("adminOtp").required=true;el("adminSubmit").textContent="Verify OTP";el("adminForgot").hidden=true;el("adminBack").hidden=false;el("adminOtp").focus();}
+el("adminForgot").onclick=()=>adminAuthMode("admin-reset");el("adminBack").onclick=()=>adminAuthMode("admin-login");adminAuthMode("admin-login");
+el("adminAuthForm").addEventListener("submit",async e=>{e.preventDefault();if(adminBusy)return;adminBusy=true;el("adminSubmit").disabled=true;el("adminForgot").disabled=true;el("adminBack").disabled=true;el("loginMessage").textContent="Please wait…";
+ try{
+  if(!adminChallenge){
+   const email=el("adminEmail").value.trim(),password=el("password").value;if(adminMode==="admin-reset"&&password!==el("adminConfirm").value)throw Error("Passwords do not match.");
+   const data=await api("/admin/otp/start","POST",{purpose:adminMode,email,password});if(!data.challenge)throw Error("OTP request failed.");adminOtpView(data.challenge);el("loginMessage").textContent="अपने Gmail में OTP देखें।";return;
+  }
+  const data=await api("/admin/otp/verify","POST",{challenge:adminChallenge,code:el("adminOtp").value.trim()});
+  if(data.reset){adminAuthMode("admin-login");el("loginMessage").textContent="Password बदल गया। नए password से login करें।";return;}
+  if(!data.token)throw Error("Login failed.");adminToken=data.token;adminChallenge="";el("adminOtp").value="";
+  await api("/admin/products");el("loginBox").classList.add("hidden");el("panel").classList.remove("hidden");el("message").textContent="OTP verified — Login सफल!";customerOffset=loginOffset=0;loadAll();
+ }catch(e){adminToken="";el("loginMessage").textContent="Login नहीं हुआ: "+e.message;}
+ finally{adminBusy=false;el("adminSubmit").disabled=false;el("adminForgot").disabled=false;el("adminBack").disabled=false;}
+});
+async function logout(){
+  if(adminToken){try{await api("/admin/otp/logout","POST");}catch(e){console.warn("Session logout could not be confirmed.");}}
   adminToken = "";
   customerRequest++;loginRequest++;el("customerResults").replaceChildren();el("loginResults").replaceChildren();el("orders").replaceChildren();el("customerQuery").value="";el("customerTotal").textContent="—";el("loginTotal").textContent="—";el("customerPage").textContent="";el("loginPage").textContent="";
   document.getElementById("panel").classList.add("hidden");
   document.getElementById("loginBox").classList.remove("hidden");
-  document.getElementById("password").value = "";
+  adminAuthMode("admin-login");
   document.getElementById("loginMessage").textContent = "Logout हो गया।";
 }
 
@@ -147,11 +153,11 @@ async function loadAll(){
 }
 
 function dateIST(value){if(!value)return '—';const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'});}
-function methodText(value){return ({email:'Email / Gmail',mobile:'Mobile number',registration:'Account created'})[value]||'—';}
+function methodText(value){return ({email:'Email / Gmail',mobile:'Mobile number',registration:'Account created','email-otp':'Email OTP verified','email-otp-registration':'Email OTP registration'})[value]||'—';}
 function customerField(parent,label,value){const item=document.createElement('div');item.className='customer-field';const key=document.createElement('span'),data=document.createElement('span');key.textContent=label;data.textContent=value||'—';item.append(key,data);parent.append(item);}
 function pager(prefix,data){const offset=Number(data.offset)||0,total=Number(data.total)||0,limit=Number(data.limit)||50;el(prefix+'Total').textContent=total.toLocaleString('en-IN');el(prefix+'Page').textContent=total?Math.min(offset+1,total)+'–'+Math.min(offset+limit,total)+' / '+total:'0 results';el(prefix+'Prev').disabled=offset===0;el(prefix+'Next').disabled=offset+limit>=total;}
 function queryPath(base,offset){const q=el('customerQuery').value.trim();return base+'?offset='+offset+'&q='+encodeURIComponent(q);}
-async function loadCustomers(){if(!adminToken)return;const session=adminToken,request=++customerRequest,box=el('customerResults');box.textContent='Loading customers…';try{const data=await api(queryPath('/admin/customers',customerOffset));if(session!==adminToken||request!==customerRequest)return;box.replaceChildren();pager('customer',data);for(const c of data.customers||[]){const p=c.profile||{},card=document.createElement('article');card.className='customer-record';const name=document.createElement('h4');name.textContent=p.name||'Customer (name not provided)';const grid=document.createElement('div');grid.className='customer-summary';customerField(grid,'Email / Gmail',c.email);customerField(grid,'Login mobile',c.mobile?'+91 '+c.mobile:'Not linked');customerField(grid,'Delivery mobile',p.mobile?'+91 '+p.mobile:'Not provided');customerField(grid,'Total online orders',String(c.order_count??0));customerField(grid,'Created',dateIST(c.created_at));customerField(grid,'Last successful login',c.last_login?dateIST(c.last_login)+' · '+methodText(c.last_method):'Not recorded yet');customerField(grid,'Last identifier',c.last_identifier||'—');customerField(grid,'Delivery address',[p.address,p.landmark,p.district,p.state,p.pin].filter(Boolean).join(', '));card.append(name,grid);box.append(card);}if(!data.customers?.length)box.textContent='कोई ग्राहक नहीं मिला।';}catch(e){if(session===adminToken&&request===customerRequest)box.textContent='ग्राहक डेटा नहीं मिला: '+e.message;}}
+async function loadCustomers(){if(!adminToken)return;const session=adminToken,request=++customerRequest,box=el('customerResults');box.textContent='Loading customers…';try{const data=await api(queryPath('/admin/customers',customerOffset));if(session!==adminToken||request!==customerRequest)return;box.replaceChildren();pager('customer',data);for(const c of data.customers||[]){const p=c.profile||{},card=document.createElement('article');card.className='customer-record';const name=document.createElement('h4');name.textContent=p.name||'Customer (name not provided)';const grid=document.createElement('div');grid.className='customer-summary';customerField(grid,'Email / Gmail',c.email);customerField(grid,'Email verified',c.email_verified_at?dateIST(c.email_verified_at):'Not OTP verified');customerField(grid,'Login mobile',c.mobile?'+91 '+c.mobile:'Not linked');customerField(grid,'Delivery mobile',p.mobile?'+91 '+p.mobile:'Not provided');customerField(grid,'Total online orders',String(c.order_count??0));customerField(grid,'Created',dateIST(c.created_at));customerField(grid,'Last successful login',c.last_login?dateIST(c.last_login)+' · '+methodText(c.last_method):'Not recorded yet');customerField(grid,'Last identifier',c.last_identifier||'—');customerField(grid,'Delivery address',[p.address,p.landmark,p.district,p.state,p.pin].filter(Boolean).join(', '));card.append(name,grid);box.append(card);}if(!data.customers?.length)box.textContent='कोई ग्राहक नहीं मिला।';}catch(e){if(session===adminToken&&request===customerRequest)box.textContent='ग्राहक डेटा नहीं मिला: '+e.message;}}
 async function loadLoginHistory(){if(!adminToken)return;const session=adminToken,request=++loginRequest,body=el('loginResults');body.replaceChildren();try{const data=await api(queryPath('/admin/customer-logins',loginOffset));if(session!==adminToken||request!==loginRequest)return;pager('login',data);for(const event of data.events||[]){const tr=document.createElement('tr');for(const value of [dateIST(event.logged_at),methodText(event.auth_method),event.identifier,event.email,event.mobile?'+91 '+event.mobile:'—']){const td=document.createElement('td');td.textContent=value||'—';tr.append(td);}body.append(tr);}if(!data.events?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='कोई लॉगिन रिकॉर्ड नहीं मिला।';tr.append(td);body.append(tr);}}catch(e){if(session===adminToken&&request===loginRequest){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='Login history नहीं मिली: '+e.message;tr.append(td);body.append(tr);}}}
 el('customerSearchForm').addEventListener('submit',e=>{e.preventDefault();customerOffset=loginOffset=0;loadCustomers();loadLoginHistory();});el('customerClear').addEventListener('click',()=>{el('customerQuery').value='';customerOffset=loginOffset=0;loadCustomers();loadLoginHistory();});el('customerPrev').addEventListener('click',()=>{customerOffset=Math.max(0,customerOffset-50);loadCustomers();});el('customerNext').addEventListener('click',()=>{customerOffset+=50;loadCustomers();});el('loginPrev').addEventListener('click',()=>{loginOffset=Math.max(0,loginOffset-50);loadLoginHistory();});el('loginNext').addEventListener('click',()=>{loginOffset+=50;loadLoginHistory();});
 
