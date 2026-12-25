@@ -26,6 +26,8 @@ td,th{padding:9px;border-bottom:1px solid #444;text-align:left;font-size:13px}
 .tablewrap{overflow-x:auto}
 .product-editor{display:grid;gap:8px;padding:14px 0;border-top:1px solid #444}.product-editor .product-title{font-size:16px}.product-editor .price-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.product-editor .price-controls input{flex:1;min-width:110px;margin:0}.product-editor .price-controls button{margin:0}.product-saved-value{font-size:13px;color:#ccc}.product-feedback{font-size:13px;line-height:1.5;overflow-wrap:anywhere;min-height:19px}.product-feedback[data-state="ok"]{color:#83e6a2}.product-feedback[data-state="error"]{color:#ff9797}.product-feedback[data-state="pending"]{color:#f5c542}button:disabled{opacity:.55;cursor:wait}#productSaveMessage{scroll-margin-top:20px}
 .customer-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 20px;font-size:14px;line-height:1.5}.customer-summary b{color:#f5c542}.customer-list{display:grid;gap:10px}.customer-record{border:1px solid #444;border-radius:10px;padding:13px;overflow-wrap:anywhere}.customer-record h4{font-size:16px;margin:0 0 9px}.customer-field{display:flex;flex-direction:column;min-width:0}.customer-field span:first-child{font-size:12px;color:#aaa}.customer-pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.customer-pager button:disabled{opacity:.45}#loginEvents{min-width:570px}.customer-search{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.customer-search input{flex:1;min-width:180px}.customer-message{font-size:13px;color:#aaa;line-height:1.55}.customer-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.customer-header h3{margin:0}
+
+.size-stock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin:14px 0}.size-stock-grid label{font-weight:bold;display:grid;gap:5px}.size-stock-grid select{width:100%;padding:10px;background:#090909;color:white;border:1px solid #777;border-radius:7px;font-size:14px}
 </style>
 <style>#adminAuthForm [hidden]{display:none!important}#adminAuthForm label{display:block;margin:8px 0 3px;font-weight:700}#adminAuthForm input{box-sizing:border-box;width:100%}</style>
 </head>
@@ -69,10 +71,11 @@ td,th{padding:9px;border-bottom:1px solid #444;text-align:left;font-size:13px}
 </div>
 
 <div class="card">
-<h3>Products और कीमत बदलें</h3><p class="small">कीमत बदलकर Save करें। डेटाबेस में अपडेट की पुष्टि मिलने पर नई कीमत यहाँ दिखेगी।</p><p id="productSaveMessage" class="product-feedback" role="status" aria-live="polite"></p>
+<h3>Products, कीमत और स्टॉक</h3><p class="small">हर Product की कीमत और In Stock / Out of Stock यहाँ बदलें। Save होने पर ग्राहक वेबसाइट में बदलाव दिखेगा।</p><p id="productSaveMessage" class="product-feedback" role="status" aria-live="polite"></p>
 <div id="products">Loading...</div>
 </div>
 
+<div class="card"><h3>T-shirt Size Stock</h3><p class="small">हर साइज़ की वास्तविक उपलब्धता सेट करें। Stock not set वाले साइज़ ग्राहक नहीं खरीद सकेंगे। T-shirt Product भी In Stock होना चाहिए।</p><div id="shirtSizes">Loading…</div><p id="sizeSaveMessage" class="product-feedback" role="status" aria-live="polite"></p></div>
 <div class="card">
 <h3>Orders</h3>
 <div class="tablewrap">
@@ -161,12 +164,17 @@ async function loadCustomers(){if(!adminToken)return;const session=adminToken,re
 async function loadLoginHistory(){if(!adminToken)return;const session=adminToken,request=++loginRequest,body=el('loginResults');body.replaceChildren();try{const data=await api(queryPath('/admin/customer-logins',loginOffset));if(session!==adminToken||request!==loginRequest)return;pager('login',data);for(const event of data.events||[]){const tr=document.createElement('tr');for(const value of [dateIST(event.logged_at),methodText(event.auth_method),event.identifier,event.email,event.mobile?'+91 '+event.mobile:'—']){const td=document.createElement('td');td.textContent=value||'—';tr.append(td);}body.append(tr);}if(!data.events?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='कोई लॉगिन रिकॉर्ड नहीं मिला।';tr.append(td);body.append(tr);}}catch(e){if(session===adminToken&&request===loginRequest){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='Login history नहीं मिली: '+e.message;tr.append(td);body.append(tr);}}}
 el('customerSearchForm').addEventListener('submit',e=>{e.preventDefault();customerOffset=loginOffset=0;loadCustomers();loadLoginHistory();});el('customerClear').addEventListener('click',()=>{el('customerQuery').value='';customerOffset=loginOffset=0;loadCustomers();loadLoginHistory();});el('customerPrev').addEventListener('click',()=>{customerOffset=Math.max(0,customerOffset-50);loadCustomers();});el('customerNext').addEventListener('click',()=>{customerOffset+=50;loadCustomers();});el('loginPrev').addEventListener('click',()=>{loginOffset=Math.max(0,loginOffset-50);loadLoginHistory();});el('loginNext').addEventListener('click',()=>{loginOffset+=50;loadLoginHistory();});
 
+
+const shirtSizeNames=['S','M','L','XL','XXL','3XL'];let sizeSaveBusy=false;
+function renderSizeStock(rows){const box=el('shirtSizes'),feedback=el('sizeSaveMessage');if(sizeSaveBusy)return;box.replaceChildren();if(!Array.isArray(rows)||shirtSizeNames.some(s=>!rows.some(r=>r.size===s&&[0,1,null].includes(r.active)))){box.textContent='Size stock नहीं मिला। Refresh करें।';return;}const grid=document.createElement('div');grid.className='size-stock-grid';const choices=[];let saved=new Map(rows.map(r=>[r.size,r.active]));for(const s of shirtSizeNames){const label=document.createElement('label');label.textContent=s;const select=document.createElement('select');select.setAttribute('aria-label',s+' T-shirt stock');select.add(new Option('Stock not set',''));select.add(new Option('In Stock','1'));select.add(new Option('Out of Stock','0'));select.value=saved.get(s)===null?'':String(saved.get(s));label.append(select);grid.append(label);choices.push([s,select]);select.onchange=()=>productFeedback(feedback,'बदलाव अभी सेव नहीं हुआ है।','pending');}const save=document.createElement('button');save.type='button';save.textContent='Save T-shirt Size Stock';save.onclick=async()=>{if(sizeSaveBusy||!adminToken)return;const session=adminToken;const sizes=choices.map(([size,select])=>({size,active:select.value===''?null:Number(select.value)}));sizeSaveBusy=true;save.disabled=true;for(const [,s] of choices)s.disabled=true;productFeedback(feedback,'सेव हो रहा है…','pending');try{const result=await api('/admin/size-stock','PUT',{sizes});if(session!==adminToken)return;if(!result.success||!sizes.every(s=>result.tshirt_sizes?.some(r=>r.size===s.size&&r.active===s.active)))throw Error('Database confirmation नहीं मिली।');saved=new Map(sizes.map(r=>[r.size,r.active]));productFeedback(feedback,'✓ सभी T-shirt sizes का stock डेटाबेस में सेव हो गया।','ok');}catch(e){if(session===adminToken)productFeedback(feedback,'✕ सेव नहीं हुआ: '+e.message,'error');}finally{sizeSaveBusy=false;save.disabled=false;for(const [,s] of choices)s.disabled=false;}};box.append(grid,save);productFeedback(feedback,'','');}
+
 const productSaves=new Set();
 function productFeedback(node,text,state){if(!node)return;node.textContent=text;node.dataset.state=state;}
 async function loadProducts(){
   if(productSaves.size)return;
   const session=adminToken, data=await api('/admin/products');
   if(!session||session!==adminToken)return;
+  renderSizeStock(data.tshirt_sizes);
   const list=data.products||[],box=el('products');box.replaceChildren();
   if(!list.length){box.textContent='अभी कोई Product नहीं है।';return;}
   for(const raw of list){
@@ -179,7 +187,7 @@ async function loadProducts(){
     const save=document.createElement('button');save.type='button';save.textContent='कीमत Save करें';
     const toggle=document.createElement('button');toggle.type='button';toggle.className='gray';
     const feedback=document.createElement('div');feedback.className='product-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
-    function sync(){title.textContent=p.name+(p.active===0?' (बंद)':'');saved.textContent='Database में सेव: ₹'+p.price.toLocaleString('en-IN')+' · '+(p.active===1?'चालू':'बंद');toggle.textContent=p.active===1?'बंद करें':'चालू करें';}
+    function sync(){title.textContent=p.name+(p.active===0?' (Out of Stock)':' (In Stock)');saved.textContent='Database में सेव: ₹'+p.price.toLocaleString('en-IN')+' · '+(p.active===1?'In Stock':'Out of Stock');toggle.textContent=p.active===1?'Set Out of Stock':'Set In Stock';}
     sync();price.addEventListener('input',()=>{if(Number(price.value)!==p.price)productFeedback(feedback,'नई कीमत अभी सेव नहीं हुई है।','pending');else productFeedback(feedback,'','');});
     async function persist(value,active,savePrice){
       if(!Number.isSafeInteger(value)||value<1||value>10000000){productFeedback(feedback,'सही पूरी रुपये की कीमत डालें (₹1 से ₹1,00,00,000)।','error');price.focus();return;}
@@ -188,7 +196,7 @@ async function loadProducts(){
       try{const result=await api('/admin/products','PUT',{old_name:p.name,name:p.name,price:value,active});if(current!==adminToken)return;const savedProduct=result.product;
         if(!savedProduct||savedProduct.name!==p.name||Number(savedProduct.price)!==value||Number(savedProduct.active)!==active)throw Error('Database confirmation नहीं मिली। Refresh करके जाँचें।');
         const wasDirty=Number(draft)!==p.price;p.price=Number(savedProduct.price);p.active=Number(savedProduct.active);sync();if(savePrice||!wasDirty)price.value=String(p.price);else price.value=draft;
-        const status='✓ सेव हो गया — '+p.name+' : ₹'+p.price.toLocaleString('en-IN')+(p.active?' (चालू)':' (बंद)');productFeedback(feedback,status+(savePrice||!wasDirty?'':' · नई कीमत का अलग से Save करें।'),'ok');productFeedback(el('productSaveMessage'),status,'ok');
+        const status='✓ सेव हो गया — '+p.name+' : ₹'+p.price.toLocaleString('en-IN')+(p.active?' (In Stock)':' (Out of Stock)');productFeedback(feedback,status+(savePrice||!wasDirty?'':' · नई कीमत का अलग से Save करें।'),'ok');productFeedback(el('productSaveMessage'),status,'ok');
       }catch(e){if(current===adminToken){const msg='✕ सेव नहीं हुआ: '+(e.message||'फिर कोशिश करें');productFeedback(feedback,msg,'error');productFeedback(el('productSaveMessage'),p.name+' — '+msg,'error');}}
       finally{productSaves.delete(p.name);price.disabled=save.disabled=toggle.disabled=false;}
     }
@@ -239,7 +247,7 @@ async function loadOrders(){
 
 function customerOrderCell(o){
  const td=document.createElement('td');td.style.minWidth='250px';td.style.whiteSpace='normal';td.style.overflowWrap='anywhere';function line(text){const p=document.createElement('div');p.textContent=text;p.style.margin='5px 0';td.appendChild(p);}let profile={};
- for(const item of o.items||[])line(item.product_name+' × '+item.quantity+' — ₹'+item.price);if(o.customer_email){line(o.customer_email);try{profile=JSON.parse(o.shipping||'{}');line([profile.name,profile.mobile,profile.address,profile.landmark,profile.district,profile.state,profile.pin].filter(Boolean).join(' · '));}catch(e){}}else line('पुराना ऑर्डर — ग्राहक अकाउंट से लिंक नहीं है।');
+ for(const item of o.items||[])line(item.product_name+(item.size?' · Size '+item.size:'')+' × '+item.quantity+' — ₹'+item.price);if(o.customer_email){line(o.customer_email);try{profile=JSON.parse(o.shipping||'{}');line([profile.name,profile.mobile,profile.address,profile.landmark,profile.district,profile.state,profile.pin].filter(Boolean).join(' · '));}catch(e){}}else line('पुराना ऑर्डर — ग्राहक अकाउंट से लिंक नहीं है।');
  const note=document.createElement('div');note.setAttribute('role','status');
  if(o.status!=='PAID'){line(o.fulfillment==='Cancelled'?'Cancelled — भुगतान नहीं मिला।':'Payment pending — Razorpay से जाँचें।');const check=document.createElement('button');check.type='button';check.textContent='Check payment';check.onclick=async()=>{check.disabled=true;note.textContent='Checking Razorpay…';try{const data=await api('/admin/order-check','POST',{id:o.id});if(data.paid){await Promise.all([loadOrders(),loadStats()]);}else note.textContent=data.active?'Payment processing — बाद में जाँचें।':'Payment अभी प्राप्त नहीं हुआ।';}catch(e){note.textContent=e.message;}finally{check.disabled=false;}};td.append(check,note);return td;}
  if(!o.customer_email)return td;
