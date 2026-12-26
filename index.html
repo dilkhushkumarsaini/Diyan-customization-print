@@ -8,6 +8,13 @@
 <title>DIYAN — Your Style. Your Design.</title>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <style>
+#diyanNoticeBox{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(460px,calc(100vw - 24px));z-index:99999;background:#201d19;color:#fff;border:1px solid #b88736;border-radius:14px;padding:13px 14px;box-shadow:0 8px 36px #0005;display:flex;align-items:center;gap:10px;font:600 14px/1.4 Arial,sans-serif}#diyanNoticeBox span{flex:1;overflow-wrap:anywhere}#diyanNoticeBox button{background:#e9c782;color:#1b1916;border:0;border-radius:7px;padding:8px 10px;font:700 13px Arial,sans-serif;white-space:nowrap;cursor:pointer}#diyanNoticeBox button:last-child{background:transparent;color:#fff;font-size:18px;padding:5px}#diyanConfirmDialog{max-width:min(430px,calc(100vw - 30px));border:1px solid #b88736;border-radius:16px;background:#fff;color:#191815;padding:24px;margin:auto;font:16px/1.5 Arial,sans-serif;box-shadow:0 15px 65px #0005}#diyanConfirmDialog::backdrop{background:#19181599}#diyanConfirmDialog h2{font-size:21px;margin:0 0 10px}#diyanConfirmDialog p{margin:0 0 18px}#diyanConfirmDialog .confirm-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}#diyanConfirmDialog button{border:1px solid #b88736;background:#fff;color:#191815;padding:10px 14px;border-radius:8px;font:700 14px Arial,sans-serif;cursor:pointer}#diyanConfirmDialog button:last-child{background:#9d302f;color:#fff;border-color:#9d302f}
+</style><script>
+function diyanNotice(message,cartAdded=false){document.getElementById('diyanNoticeBox')?.remove();const box=document.createElement('div');box.id='diyanNoticeBox';box.setAttribute('role','status');box.setAttribute('aria-live','polite');const text=document.createElement('span');text.textContent=message;box.append(text);if(cartAdded){const view=document.createElement('button');view.type='button';view.textContent='View cart';view.onclick=()=>{box.remove();openCartAndPay();};box.append(view);}const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Dismiss notification');close.onclick=()=>box.remove();box.append(close);const active=Array.from(document.querySelectorAll('dialog[open]')).pop();(cartAdded?document.body:active||document.body).append(box);setTimeout(()=>box.remove(),cartAdded?6500:9000);}
+function diyanAskConfirm(message,title='Confirm action',yes='Confirm'){return new Promise(resolve=>{const dialog=document.createElement('dialog');dialog.id='diyanConfirmDialog';dialog.setAttribute('aria-labelledby','diyanConfirmTitle');const h=document.createElement('h2');h.id='diyanConfirmTitle';h.textContent=title;const p=document.createElement('p');p.textContent=message;const actions=document.createElement('div');actions.className='confirm-actions';const no=document.createElement('button'),ok=document.createElement('button');no.type=ok.type='button';no.textContent='Go back';ok.textContent=yes;no.onclick=()=>dialog.close('no');ok.onclick=()=>dialog.close('yes');actions.append(no,ok);dialog.append(h,p,actions);dialog.addEventListener('close',()=>{const confirmed=dialog.returnValue==='yes';dialog.remove();resolve(confirmed);},{once:true});document.body.append(dialog);dialog.showModal();no.focus();});}
+</script>
+
+<style>
 :root{--ink:#191815;--cream:#f8f6f0;--paper:#fff;--gold:#b88736;--gold-light:#edca83;--muted:#6f6b62;--line:#ddd8ce;--shadow:0 18px 60px #19181525;--radius:14px}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:110px}
@@ -741,7 +748,7 @@ function addCart(name,size){
   const price = productPrices[name];
 
   if(!price){
-    alert("Product price not available. Please refresh.");
+    diyanNotice("Product price not available. Please refresh.");
     return;
   }
 
@@ -754,7 +761,7 @@ function addCart(name,size){
   }
 
   renderCart();
-  alert(name + " added to cart!");
+  diyanNotice("✓ " + name + (size?" · Size "+size:"") + " added to cart!",true);
 }
 
 // Safe HTML
@@ -771,7 +778,7 @@ function escapeHTML(value){
 // Local design files never go to the payment server.
 function designDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open("DIYAN_CustomArtwork",1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("designs"))req.result.createObjectStore("designs");};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function storeDesignFile(ref,blob){const db=await designDB();return new Promise((resolve,reject)=>{const tx=db.transaction("designs","readwrite");tx.objectStore("designs").put(blob,ref);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};tx.onabort=()=>{db.close();reject(tx.error);};});}
-async function downloadCartDesign(index){const item=cart[index];if(!item?.designRef)return;try{const db=await designDB();const blob=await new Promise((resolve,reject)=>{const req=db.transaction("designs","readonly").objectStore("designs").get(item.designRef);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();if(!blob)throw Error("Not found");const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=item.designRef+".png";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){alert("Original design is unavailable on this device. If you already saved it, attach it on WhatsApp; otherwise recreate it in Design Studio.");}}
+async function downloadCartDesign(index){const item=cart[index];if(!item?.designRef)return;try{const db=await designDB();const blob=await new Promise((resolve,reject)=>{const req=db.transaction("designs","readonly").objectStore("designs").get(item.designRef);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();if(!blob)throw Error("Not found");const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=item.designRef+".png";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){diyanNotice("Original design is unavailable on this device. If you already saved it, attach it on WhatsApp; otherwise recreate it in Design Studio.");}}
 function shareCartDesign(index){const item=cart[index];if(!item?.designRef)return;const msg="Hello DIYAN! Please confirm my personalized design. Product: "+item.name+". Reference: "+item.designRef+". I will attach the saved PNG.";window.open("https://wa.me/918000138852?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");}
 // Render cart
 function renderCart(){
@@ -964,7 +971,7 @@ async function payNow(){
   if(paymentInProgress) return;
 
   if(cart.length === 0){
-    alert("Your cart is empty!");
+    diyanNotice("Your cart is empty!");
     return;
   }
 
@@ -978,7 +985,7 @@ async function payNow(){
   }
 
   if(typeof Razorpay === "undefined"){
-    alert("Payment system is not loading. Please refresh.");
+    diyanNotice("Payment system is not loading. Please refresh.");
     return;
   }
 
@@ -1090,7 +1097,7 @@ async function payNow(){
 
           resetPayButton();
 
-          alert("Thank you! Your DIYAN payment is successful.");
+          diyanNotice("Thank you! Your DIYAN payment is successful.");
 
           const message =
             "Hello DIYAN! My payment was successful.\n" +
@@ -1151,7 +1158,7 @@ async function payNow(){
 // WhatsApp order
 function checkout(){
   if(cart.length === 0){
-    alert("Your cart is empty!");
+    diyanNotice("Your cart is empty!");
     return;
   }
 
@@ -1878,15 +1885,16 @@ loadProducts();
 <h2 id="diyanAccountTitle">Sign in to DIYAN</h2><p id="diyanAccountIntro">Sign in with your email and password. An email verification code is required.</p>
 <form id="diyanAuthForm">
 <div id="diyanCredentials">
-<label for="diyanEmail">Email / Gmail</label><input id="diyanEmail" type="email" maxlength="160" placeholder="name@gmail.com" autocomplete="username" required>
+<label for="diyanLoginType">Sign in or register with</label><select id="diyanLoginType" style="display:block;width:100%;padding:11px;margin:5px 0;border:1px solid #ddd8ce;border-radius:9px;background:#fff;color:#191815;font:inherit"><option value="email">Email / Gmail</option><option value="mobile">Mobile number</option></select>
+<label for="diyanEmail" id="diyanIdentifierLabel">Email / Gmail</label><input id="diyanEmail" type="email" maxlength="160" placeholder="name@gmail.com" autocomplete="username" required>
 <label id="diyanPasswordLabel" for="diyanPassword">Password</label><input id="diyanPassword" type="password" maxlength="128" autocomplete="current-password" required>
 <div id="diyanConfirmWrap" hidden><label for="diyanConfirm">Confirm password</label><input id="diyanConfirm" type="password" minlength="12" maxlength="128" autocomplete="new-password"></div>
 <p id="diyanPasswordHint" hidden>Use a unique password of at least 12 characters. Your account is saved after email OTP verification.</p>
 </div>
 <div id="diyanOtpWrap" hidden><p>Check your email (including spam). The six-digit OTP expires in 5 minutes. Do not share it.</p><label for="diyanOtp">Email OTP</label><input id="diyanOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code"></div>
 <div class="account-actions"><button class="account-primary" type="submit" id="diyanAuthSubmit">Sign in</button><button type="button" id="diyanSwitchMode">Create account</button><button type="button" id="diyanForgot">Forgot password?</button><button type="button" id="diyanOtpBack" hidden>Start again</button></div>
-<p style="font-size:12px">Free email verification only. Your delivery mobile number is collected separately when placing an order.</p></form>
-<div id="diyanSignedIn" hidden><p id="diyanAccountEmail"></p><p id="diyanAccountMobile"></p><div class="account-actions"><button class="account-primary" type="button" id="diyanViewOrders">My orders</button><button type="button" id="diyanLogout">Sign out</button></div></div>
+<p style="font-size:12px">Email: first-time OTP. Mobile: password login without SMS OTP; the number is not verified. Keep your password safe.</p></form>
+<div id="diyanSignedIn" hidden><p id="diyanAccountEmail"></p><p id="diyanAccountMobile"></p><form id="diyanLinkMobile" hidden><label for="diyanLinkNumber">Link a mobile number to this email account</label><input id="diyanLinkNumber" type="tel" inputmode="tel" placeholder="10-digit mobile number" maxlength="18" required><label for="diyanLinkPassword">Current account password</label><input id="diyanLinkPassword" type="password" autocomplete="current-password" maxlength="128" required><button type="submit">Save mobile login</button><p>This number is not SMS-verified. You can sign in with it and your password.</p></form><div class="account-actions"><button class="account-primary" type="button" id="diyanViewOrders">My orders</button><button type="button" id="diyanLogout">Sign out</button></div></div>
 <p id="diyanAccountStatus" role="status" aria-live="polite"></p></dialog>
 <script>
 (function(){
@@ -1896,8 +1904,12 @@ const navButton=document.createElement('button');navButton.id='diyanAccountButto
 const track=document.querySelector('#track-order .track-box');document.querySelector('#track-order h2').textContent='My orders & tracking.';
 track.innerHTML='<div id="diyanOrders"><p id="diyanOrdersMessage">Sign in to see your online orders and delivery status.</p><div class="account-actions"><button id="diyanTrackLogin" class="account-primary" type="button">Sign in / Create account</button><button id="diyanRefreshOrders" type="button" hidden>Refresh orders</button></div><div id="diyanOrderList" aria-live="polite"></div><p style="margin-top:18px;font-size:13px">For an order placed before customer accounts were introduced, <a href="https://wa.me/916367738852" target="_blank" rel="noopener">contact DIYAN on WhatsApp</a> with your order ID.</p></div>';
 let token='',account=null,authMode='login',challenge='',wantsPayment=false,loading=false;
-try{token=sessionStorage.getItem('diyan_customer_session')||'';}catch(e){}
-function storeToken(value){token=value;try{if(value)sessionStorage.setItem('diyan_customer_session',value);else sessionStorage.removeItem('diyan_customer_session');}catch(e){}}
+const sessionKey='diyan_customer_session';
+try{token=localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)||'';if(token){localStorage.setItem(sessionKey,token);sessionStorage.removeItem(sessionKey);}}catch(e){try{token=sessionStorage.getItem(sessionKey)||token;}catch{}}
+function storeToken(value){token=value;try{if(value)localStorage.setItem(sessionKey,value);else localStorage.removeItem(sessionKey);sessionStorage.removeItem(sessionKey);}catch(e){try{if(value)sessionStorage.setItem(sessionKey,value);else sessionStorage.removeItem(sessionKey);}catch{}}}
+function authKind(){return $('diyanLoginType').value;}
+function updateAuthKind(){const mobile=authKind()==='mobile',field=$('diyanEmail'),fresh=authMode!=='login';field.type=mobile?'tel':'email';field.inputMode=mobile?'tel':'email';field.maxLength=mobile?18:160;field.placeholder=mobile?'10-digit mobile number':'name@gmail.com';$('diyanIdentifierLabel').textContent=mobile?'Mobile number':'Email / Gmail';$('diyanAuthSubmit').textContent=authMode==='login'?'Sign in':mobile?'Create account':'Send OTP';$('diyanPasswordHint').textContent=mobile?'Use a unique password of at least 12 characters. No SMS OTP or mobile-only password recovery is available.':'Use a unique password of at least 12 characters. Email verification is required.';if(!fresh)$('diyanPasswordHint').hidden=true;}
+$('diyanLoginType').addEventListener('change',()=>{$('diyanEmail').value='';updateAuthKind();message('');});
 function message(text){$('diyanAccountStatus').textContent=text;}
 function mode(value){
  authMode=value;challenge='';const create=value==='register',reset=value==='reset',fresh=create||reset;
@@ -1906,13 +1918,14 @@ function mode(value){
  $('diyanCredentials').hidden=false;$('diyanEmail').disabled=false;$('diyanPassword').disabled=false;$('diyanConfirm').disabled=false;
  $('diyanOtpWrap').hidden=true;$('diyanOtp').required=false;$('diyanOtp').disabled=true;$('diyanOtp').value='';
  $('diyanPasswordLabel').textContent=reset?'New password':'Password';$('diyanPassword').autocomplete=fresh?'new-password':'current-password';$('diyanPassword').minLength=fresh?12:1;$('diyanPassword').value='';$('diyanConfirm').value='';
- $('diyanConfirmWrap').hidden=!fresh;$('diyanConfirm').required=fresh;$('diyanPasswordHint').hidden=!fresh;message('');
+ $('diyanConfirmWrap').hidden=!fresh;$('diyanConfirm').required=fresh;$('diyanPasswordHint').hidden=!fresh;$('diyanLoginType').disabled=reset;if(reset)$('diyanLoginType').value='email';updateAuthKind();message(reset?'Password reset is available for email accounts only. Mobile-only accounts require their original password.':'');
 }
-function requestCodeView(value){challenge=value;$('diyanCredentials').hidden=true;$('diyanEmail').disabled=true;$('diyanPassword').disabled=true;$('diyanConfirm').disabled=true;$('diyanPassword').value='';$('diyanConfirm').value='';$('diyanOtpWrap').hidden=false;$('diyanOtp').disabled=false;$('diyanOtp').required=true;$('diyanOtp').value='';$('diyanAuthSubmit').textContent='Verify OTP';$('diyanSwitchMode').hidden=true;$('diyanForgot').hidden=true;$('diyanOtpBack').hidden=false;$('diyanOtp').focus();}
-function renderAccount(){const signed=!!account;navButton.textContent=signed?'My account':'Sign in';$('diyanTrackLogin').hidden=signed;$('diyanRefreshOrders').hidden=!signed;$('diyanOrdersMessage').textContent=signed?'Your orders are synced to '+account.email+'.':'Sign in to see your online orders and delivery status.';if(!signed)$('diyanOrderList').replaceChildren();}
-function openAccount(payment){wantsPayment=!!payment;$('diyanAuthForm').hidden=!!account;$('diyanSignedIn').hidden=!account;message('');if(account){$('diyanAccountTitle').textContent='My DIYAN account';$('diyanAccountIntro').textContent='Manage your account and track your orders.';$('diyanAccountEmail').textContent='Email: '+account.email;showMobile();}else{mode('login');$('diyanAccountIntro').textContent=payment?'Please sign in or create an account before payment. Your bag will stay saved.':'Sign in with your email and password. First-time email verification may be required.';}if(!dialog.open)dialog.showModal();}
+function requestCodeView(value){challenge=value;$('diyanCredentials').hidden=true;$('diyanLoginType').disabled=true;$('diyanEmail').disabled=true;$('diyanPassword').disabled=true;$('diyanConfirm').disabled=true;$('diyanPassword').value='';$('diyanConfirm').value='';$('diyanOtpWrap').hidden=false;$('diyanOtp').disabled=false;$('diyanOtp').required=true;$('diyanOtp').value='';$('diyanAuthSubmit').textContent='Verify OTP';$('diyanSwitchMode').hidden=true;$('diyanForgot').hidden=true;$('diyanOtpBack').hidden=false;$('diyanOtp').focus();}
+function renderAccount(){const signed=!!account;navButton.textContent=signed?'My account':'Sign in';$('diyanTrackLogin').hidden=signed;$('diyanRefreshOrders').hidden=!signed;$('diyanOrdersMessage').textContent=signed?'Your orders are synced to '+(account.email||'+91 '+account.mobile)+'.':'Sign in to see your online orders and delivery status.';if(!signed)$('diyanOrderList').replaceChildren();}
+function openAccount(payment){wantsPayment=!!payment;$('diyanAuthForm').hidden=!!account;$('diyanSignedIn').hidden=!account;message('');if(account){$('diyanAccountTitle').textContent='My DIYAN account';$('diyanAccountIntro').textContent='Manage your account and track your orders.';$('diyanAccountEmail').textContent=account.email?'Email: '+account.email:'Mobile account';showMobile();}else{mode('login');$('diyanAccountIntro').textContent=payment?'Please sign in or create an account before payment. Your bag will stay saved.':'Sign in with your email or mobile number and password.';}if(!dialog.open)dialog.showModal();}
 async function api(path,method='GET',body,auth=true){const headers={};if(body!==undefined)headers['Content-Type']='application/json';if(auth&&token)headers.Authorization='Bearer '+token;const response=await fetch(PAYMENT_SERVER+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store'});const data=await response.json();if(!response.ok){const error=new Error(data.error||data.message||'Request failed');error.status=response.status;throw error;}return data;}
-function showMobile(){$('diyanAccountMobile').textContent=account?.mobile?'Previously linked mobile: +91 '+account.mobile+' (not OTP verified). Use email to sign in.':'Your delivery mobile number can be entered at checkout.';}
+function showMobile(){$('diyanAccountMobile').textContent=account?.mobile?'Login mobile: +91 '+account.mobile+' (not SMS-verified).':'You can link a mobile login below.';$('diyanLinkMobile').hidden=!account?.email||!!account?.mobile;$('diyanLinkPassword').value='';}
+$('diyanLinkMobile').addEventListener('submit',async e=>{e.preventDefault();const session=token,button=e.currentTarget.querySelector('button');button.disabled=true;message('Saving mobile login…');try{const data=await api('/customer/mobile','PUT',{mobile:$('diyanLinkNumber').value.trim(),password:$('diyanLinkPassword').value});if(session!==token||!account)return;account.mobile=data.mobile;showMobile();message('Mobile login saved. You can now use email or mobile with your password.');}catch(e){message(e.message||'Could not save mobile login.');}finally{button.disabled=false;$('diyanLinkPassword').value='';}});
 function clearAccount(){storeToken('');account=null;challenge='';$('diyanPassword').value='';$('diyanConfirm').value='';$('diyanOtp').value='';resetDeliveryDetails();renderAccount();}
 async function restoreProfile(p,session){if(!p)return;for(const k of ['name','mobile','address','landmark','pin']){const field=$('delivery'+k[0].toUpperCase()+k.slice(1));if(field&&p[k]&&!field.value)field.value=p[k];}if($('deliveryPin').value===p.pin){await lookupDeliveryPin();if(session===token&&$('deliveryPin').value===p.pin){if(p.state&&(pinLookup.status==='manual'||pinLookup.pairs.some(x=>x.state===p.state)))$('deliveryState').value=p.state;if(p.district&&(pinLookup.status==='manual'||pinLookup.pairs.some(x=>x.district===p.district&&x.state===p.state)))$('deliveryDistrict').value=p.district;}}}
 function addLine(parent,text,tag='p'){const el=document.createElement(tag);el.textContent=text;parent.append(el);}
@@ -1920,11 +1933,11 @@ function orderBtn(parent,label,run,kind='outline'){const b=document.createElemen
 async function refreshOrders(){if(!account||!token)return;const session=token,list=$('diyanOrderList');$('diyanOrdersMessage').textContent='Loading your orders…';try{const data=await api('/customer/orders');if(session!==token)return;renderAccount();list.replaceChildren();const orders=data.orders||[];if(!orders.length){addLine(list,'No orders yet. Your new online orders will appear here.');return;}
 for(const o of orders){const card=document.createElement('article');card.className='order-card';const paid=o.status==='PAID',cancelled=o.fulfillment==='Cancelled',status=cancelled?'Cancelled':paid?(o.fulfillment||'Processing'):'Payment pending';addLine(card,status,'h3');addLine(card,'Order ID: '+o.id);addLine(card,'Amount: ₹'+Number(o.amount).toLocaleString('en-IN'));if(o.created_at)addLine(card,'Date: '+String(o.created_at).slice(0,10));for(const i of o.items||[])addLine(card,i.product_name+(i.size?' · Size '+i.size:'')+' × '+i.quantity);
 const note=document.createElement('p');note.setAttribute('role','status');note.style.fontWeight='600';const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:4px';let busy=false;const setBusy=v=>{busy=v;for(const b of actions.querySelectorAll('button'))b.disabled=v;};const action=async(path)=>{if(busy||session!==token)return;setBusy(true);note.textContent='Checking with DIYAN…';try{const d=await api(path,'POST',{id:o.id});if(session!==token)return;if(d.paid||d.cancelled){await refreshOrders();$('diyanOrdersMessage').textContent=d.message||'Order updated.';return;}note.textContent=d.message||'Payment pending.';}catch(e){note.textContent=e.message||'Could not update. Try again.';}finally{setBusy(false);}};
-if(!paid&&!cancelled){orderBtn(actions,'Pay Now – ₹'+Number(o.amount).toLocaleString('en-IN'),async()=>{if(busy||session!==token)return;setBusy(true);note.textContent='Checking payment…';try{const d=await api('/customer/order-pay','POST',{id:o.id});if(session!==token){setBusy(false);return;}if(d.paid){await refreshOrders();return;}if(typeof Razorpay==='undefined')throw Error('Payment service unavailable. Please try again.');const checkout=new Razorpay({key:d.key_id,amount:d.amount,currency:d.currency,order_id:d.order_id,name:'DIYAN',description:'Pay existing order',prefill:{email:account.email},handler:async p=>{note.textContent='Verifying payment…';try{await api('/verify-payment','POST',p,false);await refreshOrders();$('diyanOrdersMessage').textContent='Payment verified successfully.';}catch(e){note.textContent='Payment may have been received. Do not pay again; use Check payment.';}finally{setBusy(false);}},modal:{ondismiss:()=>{setBusy(false);note.textContent='Checkout closed. Check payment before retrying.';}}});checkout.on('payment.failed',()=>{note.textContent='Payment failed or pending. Check payment before retrying.';});checkout.open();}catch(e){note.textContent=e.message||'Payment unavailable.';setBusy(false);}},'gold');orderBtn(actions,'Cancel Order',()=>{if(confirm('Cancel this unpaid order?'))action('/customer/order-cancel');});}
+if(!paid&&!cancelled){orderBtn(actions,'Pay Now – ₹'+Number(o.amount).toLocaleString('en-IN'),async()=>{if(busy||session!==token)return;setBusy(true);note.textContent='Checking payment…';try{const d=await api('/customer/order-pay','POST',{id:o.id});if(session!==token){setBusy(false);return;}if(d.paid){await refreshOrders();return;}if(typeof Razorpay==='undefined')throw Error('Payment service unavailable. Please try again.');const checkout=new Razorpay({key:d.key_id,amount:d.amount,currency:d.currency,order_id:d.order_id,name:'DIYAN',description:'Pay existing order',prefill:{...(account.email?{email:account.email}:{}),...(account.mobile?{contact:'+91'+account.mobile}:{})},handler:async p=>{note.textContent='Verifying payment…';try{await api('/verify-payment','POST',p,false);await refreshOrders();$('diyanOrdersMessage').textContent='Payment verified successfully.';}catch(e){note.textContent='Payment may have been received. Do not pay again; use Check payment.';}finally{setBusy(false);}},modal:{ondismiss:()=>{setBusy(false);note.textContent='Checkout closed. Check payment before retrying.';}}});checkout.on('payment.failed',()=>{note.textContent='Payment failed or pending. Check payment before retrying.';});checkout.open();}catch(e){note.textContent=e.message||'Payment unavailable.';setBusy(false);}},'gold');orderBtn(actions,'Cancel Order',async()=>{if(await diyanAskConfirm('Cancel this unpaid order? No payment has been confirmed.','Cancel order','Cancel order'))action('/customer/order-cancel');});}
 if(!paid)orderBtn(actions,'Check payment',()=>action('/customer/order-check'));
 const track=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Track Order';summary.style.cssText='font-weight:800;cursor:pointer;padding:8px 0';track.append(summary);const steps=['Order placed','Payment confirmed','Processing','Printing','Packed','Shipped','Out for delivery','Delivered'];const done=paid?Math.max(1,steps.indexOf(o.fulfillment)):0;const timeline=document.createElement('ol');timeline.style.paddingLeft='24px';if(cancelled||o.fulfillment==='Payment received after cancellation'){addLine(track,cancelled?(paid?'Cancelled after payment — contact DIYAN regarding refund.':'Cancelled — no payment confirmed.'):'Payment received after cancellation — contact DIYAN.');}else{steps.forEach((step,i)=>{const li=document.createElement('li');li.textContent=(i<=done?'✓ ':'○ ')+step;li.style.color=i<=done?'#276749':'#706b63';timeline.append(li);});track.append(timeline);}if(o.tracking)addLine(track,'Courier / tracking: '+o.tracking);else addLine(track,'Courier tracking will appear once dispatched.');const link=document.createElement('a');link.className='btn outline';link.href='https://wa.me/916367738852?text='+encodeURIComponent('Hello DIYAN, please help with order '+o.id);link.target='_blank';link.rel='noopener noreferrer';link.textContent='WhatsApp support';track.append(link);card.append(actions,note,track);list.append(card);}}
 catch(e){if(session!==token)return;if(e.status===401){clearAccount();return;}$('diyanOrdersMessage').textContent='Could not load orders. Please tap Refresh orders.';}}
-navButton.addEventListener('click',()=>openAccount(false));$('diyanTrackLogin').addEventListener('click',()=>openAccount(false));$('diyanRefreshOrders').addEventListener('click',refreshOrders);$('diyanAccountClose').addEventListener('click',()=>dialog.close());$('diyanSwitchMode').addEventListener('click',()=>mode(authMode==='login'?'register':'login'));$('diyanForgot').addEventListener('click',()=>mode('reset'));$('diyanOtpBack').addEventListener('click',()=>mode(authMode));$('diyanViewOrders').addEventListener('click',()=>{dialog.close();document.querySelector('#track-order').scrollIntoView({behavior:'smooth'});refreshOrders();});
+navButton.addEventListener('click',async()=>{if(token&&!account)await restoreSavedSession();openAccount(false);});$('diyanTrackLogin').addEventListener('click',()=>openAccount(false));$('diyanRefreshOrders').addEventListener('click',refreshOrders);$('diyanAccountClose').addEventListener('click',()=>dialog.close());$('diyanSwitchMode').addEventListener('click',()=>mode(authMode==='login'?'register':'login'));$('diyanForgot').addEventListener('click',()=>mode('reset'));$('diyanOtpBack').addEventListener('click',()=>mode(authMode));$('diyanViewOrders').addEventListener('click',()=>{dialog.close();document.querySelector('#track-order').scrollIntoView({behavior:'smooth'});refreshOrders();});
 $('diyanAuthForm').addEventListener('submit',async e=>{
  e.preventDefault();if(loading)return;loading=true;$('diyanAuthSubmit').disabled=true;$('diyanSwitchMode').disabled=true;$('diyanForgot').disabled=true;$('diyanOtpBack').disabled=true;message('Please wait…');
  try{
@@ -1932,7 +1945,7 @@ $('diyanAuthForm').addEventListener('submit',async e=>{
   if(!challenge){
    const email=$('diyanEmail').value.trim(),password=$('diyanPassword').value;
    if(authMode!=='login'&&password!==$('diyanConfirm').value)throw new Error('Passwords do not match.');
-   data=await api('/customer/otp/start','POST',{purpose:authMode,email,password,password_login:true},false);
+   data=authKind()==='mobile'&&authMode!=='reset'?await api('/customer/mobile-'+(authMode==='register'?'register':'login'),'POST',{mobile:email,password},false):await api('/customer/otp/start','POST',{purpose:authMode,email,password,password_login:true},false);
    if(!data.token){if(!data.challenge)throw new Error('Unable to request OTP.');requestCodeView(data.challenge);message(data.message||'Check your email for OTP.');return;}
   }else data=await api('/customer/otp/verify','POST',{challenge,code:$('diyanOtp').value.trim()},false);
   if(data.reset){mode('login');message('Password changed. Sign in with your new password.');return;}
@@ -1949,7 +1962,7 @@ payNow=async function(){
   if(paymentInProgress) return;
 
   if(cart.length === 0){
-    alert("Your cart is empty!");
+    diyanNotice("Your cart is empty!");
     return;
   }
 
@@ -1963,7 +1976,7 @@ payNow=async function(){
   }
 
   if(typeof Razorpay === "undefined"){
-    alert("Payment system is not loading. Please refresh.");
+    diyanNotice("Payment system is not loading. Please refresh.");
     return;
   }
 
@@ -2014,7 +2027,7 @@ payNow=async function(){
       name:"DIYAN",
       description:"DIYAN Shopping Order",
       order_id:order.order_id,
-      prefill:{name:customer.name,contact:"+91"+customer.mobile,email:account.email},
+      prefill:{name:customer.name,contact:"+91"+customer.mobile,...(account.email?{email:account.email}:{})},
       notes:paymentShippingNotes(customer),
 
       handler:async function(payment){
@@ -2069,7 +2082,7 @@ payNow=async function(){
 
           resetPayButton();
 
-          alert("Thank you! Your DIYAN payment is successful.");
+          diyanNotice("Thank you! Your DIYAN payment is successful.");
 
           const message =
             "Hello DIYAN! My payment was successful.\n" +
@@ -2127,7 +2140,8 @@ payNow=async function(){
 }
 
 ;
-renderAccount();if(token){const session=token;api('/customer/me').then(data=>{if(session!==token)return;account=data;renderAccount();refreshOrders();restoreProfile(data.profile,session).then(()=>{if(session===token&&account?.mobile&&!$('deliveryMobile').value)$('deliveryMobile').value=account.mobile;});}).catch(e=>{if(session!==token)return;if(e.status===401)clearAccount();else $('diyanOrdersMessage').textContent='Unable to restore your session. Please sign in again.';});}
+let restoring=false;async function restoreSavedSession(){if(!token||account||restoring)return;restoring=true;const session=token;try{const data=await api('/customer/me');if(session!==token)return;account=data;renderAccount();refreshOrders();await restoreProfile(data.profile,session);if(session===token&&account?.mobile&&!$('deliveryMobile').value)$('deliveryMobile').value=account.mobile;}catch(e){if(session!==token)return;if(e.status===401)clearAccount();else $('diyanOrdersMessage').textContent='Connection unavailable. Your saved login will be retried when you reconnect.';}finally{restoring=false;}}
+renderAccount();restoreSavedSession();window.addEventListener('online',restoreSavedSession);window.addEventListener('focus',restoreSavedSession);window.addEventListener('storage',e=>{if(e.key===sessionKey&&!e.newValue&&token){clearAccount();if(dialog.open)dialog.close();}});
 })();
 </script>
 <script>
@@ -2178,11 +2192,11 @@ async function refreshPrices(){if(pending)return pending;pending=(async()=>{try{
  updateCards();if(changedCart||stockChanged)renderCart();if(changedCart&&cart.length)showStatus('Prices have been updated. Please review your bag total before ordering.',true);notice.hidden=true;
  return {ok:true,changedCart};
  }catch(error){notice.textContent='Live price check is temporarily unavailable. Please refresh before making a payment.';notice.hidden=false;return {ok:false,changedCart:false};}finally{pending=null;}})();return pending;}
-const oldAdd=addCart;addCart=function(name,size){if(unavailable(name)){alert('This product is currently unavailable.');return false;}if(name===shirt){size=size??$('shirtCardSize').value;if(!sizeAvailable(size)){alert('Please choose an available T-shirt size.');return false;}}return oldAdd(name,size);};
-const oldQty=changeQty;changeQty=function(index,delta){if(delta>0&&cart[index]&&itemUnavailable(cart[index])){alert('This product is currently unavailable.');return;}return oldQty(index,delta);};
+const oldAdd=addCart;addCart=function(name,size){if(unavailable(name)){diyanNotice('This product is currently unavailable.');return false;}if(name===shirt){size=size??$('shirtCardSize').value;if(!sizeAvailable(size)){diyanNotice('Please choose an available T-shirt size.');return false;}}return oldAdd(name,size);};
+const oldQty=changeQty;changeQty=function(index,delta){if(delta>0&&cart[index]&&itemUnavailable(cart[index])){diyanNotice('This product is currently unavailable.');return;}return oldQty(index,delta);};
 const oldProduct=openProduct,oldGift=openGiftProduct;openProduct=function(...args){const r=oldProduct(...args);updateQuick();refreshPrices();return r;};openGiftProduct=function(...args){const r=oldGift(...args);updateQuick();refreshPrices();return r;};
-const oldStudio=window.openDesignStudio;window.openDesignStudio=function(key,...args){const name=Object.keys(keys).find(n=>keys[n]===key);if(name&&unavailable(name)){alert('This product is currently unavailable.');return;}const r=oldStudio(key,...args);refreshPrices();return r;};
-$('designAddBag')?.addEventListener('click',e=>{const name=Object.keys(keys).find(n=>keys[n]===$('designProduct').value);if(name&&(unavailable(name)||(name===shirt&&!sizeAvailable($('shirtDesignSize').value)))){e.preventDefault();e.stopImmediatePropagation();alert(name===shirt?'Please choose an available T-shirt size.':'This product is currently unavailable.');}},true);
+const oldStudio=window.openDesignStudio;window.openDesignStudio=function(key,...args){const name=Object.keys(keys).find(n=>keys[n]===key);if(name&&unavailable(name)){diyanNotice('This product is currently unavailable.');return;}const r=oldStudio(key,...args);refreshPrices();return r;};
+$('designAddBag')?.addEventListener('click',e=>{const name=Object.keys(keys).find(n=>keys[n]===$('designProduct').value);if(name&&(unavailable(name)||(name===shirt&&!sizeAvailable($('shirtDesignSize').value)))){e.preventDefault();e.stopImmediatePropagation();diyanNotice(name===shirt?'Please choose an available T-shirt size.':'This product is currently unavailable.');}},true);
 const oldCart=toggleCart,oldOpenCart=openCartAndPay;toggleCart=function(){const r=oldCart();refreshPrices();return r;};openCartAndPay=function(){const r=oldOpenCart();refreshPrices();return r;};
 const oldPay=payNow;payNow=async function(){if($('diyanAccountButton')?.textContent!=='My account'||!cart.length)return oldPay();if(checkingPay||paymentInProgress)return;checkingPay=true;try{const latest=await refreshPrices();if(!latest.ok){showStatus('Could not confirm live prices. Please refresh and try again. No payment was taken.',false);return;}if(cart.some(itemUnavailable)){showStatus('Choose an available T-shirt size or remove unavailable products before ordering.',false);return;}if(latest.changedCart){showStatus('Your price has changed. Please review the new bag total, then tap Pay Now again.',true);return;}return await oldPay();}finally{checkingPay=false;}};
 const oldCheckout=checkout;checkout=async function(){if(!(await refreshPrices()).ok||cart.some(itemUnavailable)){showStatus('Check available products and T-shirt sizes before ordering.',false);return;}return oldCheckout();};
