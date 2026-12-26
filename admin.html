@@ -179,12 +179,14 @@ function renderSizeStock(rows){const box=el('shirtSizes'),feedback=el('sizeSaveM
 
 const productSaves=new Set();
 function productFeedback(node,text,state){if(!node)return;node.textContent=text;node.dataset.state=state;}
+// Product thumbnails are read from the existing customer storefront; no substitute assets.
+function loadStorefrontPhotos(){return new Promise(resolve=>{const result=new Map(),frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-same-origin');frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;Object.assign(frame.style,{position:'fixed',left:'-10000px',top:'0',width:'1100px',height:'780px',visibility:'hidden',pointerEvents:'none'});let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);frame.remove();resolve(result);};const timer=setTimeout(finish,15000);frame.onload=()=>{try{const doc=frame.contentDocument;for(const card of doc.querySelectorAll('.product')){const name=card.querySelector('h3')?.textContent.trim();const photo=card.querySelector('.product-picture > span:first-child');if(!name||!photo)continue;const style=frame.contentWindow.getComputedStyle(photo);if(style.backgroundImage==='none')continue;result.set(name,{backgroundImage:style.backgroundImage,backgroundSize:style.backgroundSize,backgroundPosition:style.backgroundPosition,backgroundRepeat:style.backgroundRepeat,backgroundColor:style.backgroundColor,aspectRatio:photo.offsetWidth&&photo.offsetHeight?photo.offsetWidth+" / "+photo.offsetHeight:"1 / 1"});}}catch(e){console.warn('Storefront photos unavailable',e);}finish();};frame.src=new URL('index.html',location.href).href;document.body.append(frame);});}
 async function loadProducts(){
   if(productSaves.size)return;
   const session=adminToken, data=await api('/admin/products');
   if(!session||session!==adminToken)return;
   renderSizeStock(data.tshirt_sizes);
-  const list=data.products||[],box=el('products');box.replaceChildren();
+  const list=data.products||[],box=el('products');box.replaceChildren();const photosPromise=loadStorefrontPhotos();
   if(!list.length){box.textContent='अभी कोई Product नहीं है।';return;}
   for(const raw of list){
     const p={name:String(raw.name),price:Number(raw.price),active:Number(raw.active)};
@@ -210,7 +212,7 @@ async function loadProducts(){
       finally{productSaves.delete(p.name);price.disabled=save.disabled=toggle.disabled=false;}
     }
     save.onclick=()=>persist(Number(price.value),p.active,true);toggle.onclick=()=>persist(p.price,p.active===0?1:0,false);
-    controls.append(price,save,toggle);row.append(title,saved,controls,feedback);box.append(row);
+    const photo=document.createElement('div');photo.setAttribute('role','img');photo.setAttribute('aria-label',p.name+' customer storefront photo');Object.assign(photo.style,{width:'128px',aspectRatio:'1 / 1',borderRadius:'10px',border:'1px solid #444',display:'grid',placeItems:'center',fontSize:'12px',color:'#aaa',overflow:'hidden'});photo.textContent='Loading photo…';photosPromise.then(map=>{if(!row.isConnected)return;const style=map.get(p.name);if(style){Object.assign(photo.style,style);photo.textContent='';}else{photo.textContent='No storefront photo';photo.setAttribute('aria-label',p.name+' has no storefront photo');}});controls.append(price,save,toggle);row.append(photo,title,saved,controls,feedback);box.append(row);
   }
 }
 async function addProduct(){
