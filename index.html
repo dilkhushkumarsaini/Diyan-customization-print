@@ -289,7 +289,8 @@ section{padding:32px 4vw}.section-head{display:block}.product-meta{display:block
 <div id="cartBox" role="region" aria-label="Shopping cart">
 <div class="cart-head"><h2>Your bag</h2><button class="close-btn" onclick="toggleCart()" aria-label="Close shopping cart">×</button></div>
 <div id="cartItems">Your cart is empty.</div>
-<h3 class="cart-total"><span>Total</span><span>₹<span id="total">0</span></span></h3>
+<p style="margin:8px 0">Items subtotal: <b id="shippingSubtotal">₹0</b></p><p id="shippingQuoteText" role="status" aria-live="polite" style="font-size:13px;color:#6f6b62"></p><button type="button" class="btn outline" id="shippingRetry" style="margin-bottom:8px;padding:7px 12px">Check shipping</button>
+<h3 class="cart-total"><span>Total including shipping</span><span>₹<span id="total">0</span></span></h3>
 <form id="deliveryForm" class="delivery-form" hidden aria-labelledby="deliveryTitle" autocomplete="on">
 <h3 id="deliveryTitle">Delivery details</h3>
 <p class="delivery-intro">Enter your shipping details before online payment or WhatsApp ordering.</p>
@@ -1156,7 +1157,7 @@ async function payNow(){
 }
 
 // WhatsApp order
-function checkout(){
+async function checkout(){
   if(cart.length === 0){
     diyanNotice("Your cart is empty!");
     return;
@@ -1164,6 +1165,7 @@ function checkout(){
 
   const customer=readDeliveryDetails();
   if(!customer)return;
+  const quote=await confirmedShipping();if(!quote)return;
   hideOrderShare();
   let message = "Hello DIYAN! I want to place an order:\n\n";
   let total = 0;
@@ -1178,6 +1180,7 @@ function checkout(){
   });
 
   if(cart.some(item=>item.designRef))message += "\nI will attach original PNG files with their design references.\n";
+  message += "\nShipping: Rs. "+quote.charge+" (confirm delivery with DIYAN)";total+=quote.charge;
   message += "\nTotal: Rs. " + total;
   message += "\n\n"+deliveryMessage(customer)+"\n\nPlease confirm my order."; 
 
@@ -1974,6 +1977,7 @@ payNow=async function(){
 
   const customer=readDeliveryDetails();
   if(!customer)return;
+  const shippingQuote=await confirmedShipping();if(!shippingQuote||paymentInProgress)return;
   hideOrderShare();
 
   if(cart.some(item=>Object.prototype.hasOwnProperty.call(giftProductKeys,item.name) && !serverProducts.has(item.name))){
@@ -2000,7 +2004,7 @@ payNow=async function(){
       {
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-        body:JSON.stringify({customer,
+        body:JSON.stringify({customer,expected_total:shippingQuote.total,
           items:purchasedItems.map(item=>({
             name:item.name,
             qty:item.qty, size:item.size||null
@@ -2020,7 +2024,7 @@ payNow=async function(){
 
     // Never open the checkout if the amount returned by the server differs
     // from the displayed cart (INR is converted to paise for Razorpay).
-    const expectedAmount = purchasedItems.reduce((sum,item)=>sum+item.price*item.qty,0)*100;
+    const expectedAmount = shippingQuote.total*100;
     if(order.currency !== "INR" || !Number.isSafeInteger(Number(order.amount)) || Number(order.amount) !== expectedAmount){
       throw new Error("Payment amount does not match your bag. No payment was taken. Please contact DIYAN or order on WhatsApp.");
     }
@@ -2095,7 +2099,7 @@ payNow=async function(){
             "Payment ID: " + payment.razorpay_payment_id +
             "\nOrder ID: " + payment.razorpay_order_id +
             "\n\n" + purchasedItems.map(item=>item.name+(item.size?" (Size "+item.size+")":"")+" x "+item.qty+(item.designRef?" [Design: "+item.designRef+"]":"")).join("\n")+
-            "\nTotal paid: Rs. "+(order.amount/100)+"\n\n"+deliveryMessage(customer);
+            "\nShipping: Rs. "+shippingQuote.charge+"\nTotal paid: Rs. "+(order.amount/100)+"\n\n"+deliveryMessage(customer);
 
           const shareUrl=showOrderShare(message);
           window.open(shareUrl,"_blank","noopener,noreferrer");
@@ -2228,6 +2232,20 @@ if(history.state?.[key]){const st={...history.state};delete st[key];history.repl
 const observer=new MutationObserver(records=>{if(records.some(r=>(r.attributeName==='open'&&(r.target.tagName==='DIALOG'||r.target.matches('#diyanOrderList details')))||(r.target.id==='cartBox'&&r.attributeName==='style')||(r.type==='childList'&&r.target.id==='diyanOrderList')))schedule();});observer.observe(document.body,{attributes:true,attributeFilter:['open','style'],subtree:true,childList:true});
 window.addEventListener('popstate',()=>{if(retiring){retiring=false;schedule();return;}const prior=active||shown();if(prior){active=null;dismiss(prior);schedule();}});
 })();
+</script>
+<script>
+
+// Quote UI: server computes rates from its active catalogue and packed measurements.
+let lastObservedShipKey='',diyanShipQuote=null,diyanShipKey='',diyanShipPending=null,diyanShipSeq=0,diyanShipTimer;
+const shipPinInput=document.getElementById('deliveryPin'),shipDisplay=document.getElementById('shippingQuoteText'),shipTotal=document.getElementById('total');
+function shippingBag(){return {pin:shipPinInput.value.trim(),items:cart.map(i=>({name:i.name,qty:i.qty,price:i.price,size:i.size||null})),subtotal:cart.reduce((n,i)=>n+i.price*i.qty,0)};}
+function shippingKey(b){return JSON.stringify(b);}
+function paintShipping(q,b){shipTotal.textContent=String(q?q.total:b.subtotal);document.getElementById('shippingSubtotal').textContent='₹'+b.subtotal;shipDisplay.textContent=q?(q.source==='off'?'Shipping not configured — no additional charge at checkout.':'Shipping: ₹'+q.charge+(q.courier?' · '+q.courier:' · DIYAN rate')+' | Chargeable weight '+Number(q.billable_kg).toFixed(2)+' kg'):(!cart.length?'':!(/^[1-9]\d{5}$/).test(b.pin)?'Enter your delivery PIN to calculate shipping.':'Calculating shipping…');}
+async function quoteShipping(){const b=shippingBag(),key=shippingKey(b);if(!b.items.length||!(/^[1-9]\d{5}$/).test(b.pin)){diyanShipQuote=null;diyanShipKey='';paintShipping(null,b);return null;}if(diyanShipPending?.key===key)return diyanShipPending.promise;const seq=++diyanShipSeq;const promise=(async()=>{try{const r=await fetch(PAYMENT_SERVER+'/shipping/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:b.pin,items:b.items.map(i=>({name:i.name,qty:i.qty}))}),cache:'no-store',signal:AbortSignal.timeout(20000)}),q=await r.json();if(!r.ok)throw Error(q.error||'Shipping quote unavailable');if(q.subtotal!==b.subtotal||!Number.isSafeInteger(q.charge)||q.charge<0||q.total!==q.subtotal+q.charge)throw Error('Prices changed. Refresh your bag.');if(seq!==diyanShipSeq||key!==shippingKey(shippingBag()))return null;diyanShipKey=key;diyanShipQuote=q;paintShipping(q,b);return q;}catch(e){if(seq===diyanShipSeq&&key===shippingKey(shippingBag())){diyanShipKey='';diyanShipQuote=null;paintShipping(null,b);shipDisplay.textContent=e.message||'Shipping rate unavailable. Try again.';}return null;}finally{if(diyanShipPending?.key===key)diyanShipPending=null;}})();diyanShipPending={key,promise};return promise;}
+function scheduleShipping(){const b=shippingBag(),key=shippingKey(b);if(lastObservedShipKey===key){if(diyanShipKey===key&&diyanShipQuote)paintShipping(diyanShipQuote,b);return;}lastObservedShipKey=key;diyanShipSeq++;diyanShipQuote=null;diyanShipKey='';diyanShipPending=null;paintShipping(null,b);clearTimeout(diyanShipTimer);if(b.items.length&&/^[1-9]\d{5}$/.test(b.pin))diyanShipTimer=setTimeout(quoteShipping,500);}
+async function confirmedShipping(){const before=diyanShipKey===shippingKey(shippingBag())?diyanShipQuote:null;const q=await quoteShipping();if(!q){showStatus('Shipping quote unavailable. Check your PIN or try again.',false);return null;}if((q.source!=='off'&&!before)||(before&&(before.charge!==q.charge||before.total!==q.total||before.courier!==q.courier))){showStatus('Shipping updated. Review your new total, then tap again.',true);return null;}return q;}
+shipPinInput.addEventListener('input',scheduleShipping);shipPinInput.addEventListener('change',scheduleShipping);const oldShipRender=renderCart;renderCart=function(){oldShipRender();scheduleShipping();};document.getElementById('shippingRetry').addEventListener('click',quoteShipping);window.addEventListener('focus',scheduleShipping);scheduleShipping();setInterval(()=>{if(!document.hidden&&cart.length&&shipPinInput.value&&document.getElementById('cartBox').style.display!=='none'&&diyanShipKey!==shippingKey(shippingBag()))scheduleShipping();},3000);
+
 </script>
 </body>
 </html>
