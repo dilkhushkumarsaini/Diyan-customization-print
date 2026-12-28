@@ -1436,7 +1436,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
     ellipseRing(m,V(0,-.735,0),.52,.52,.018,C.stitch);
     let pts=[];for(let i=0;i<=36;i++){let a=-PI/2+PI*i/36;pts.push(V(.53+.47*Math.cos(a),.51*Math.sin(a),0));}
     tube(m,pts,pts.map(()=>.105),C.ivory,24);
-    logo(m,0,-.04,0,custom?3.12:1.10,custom?1.31:.73,.585);
+    if(custom){const r=.585,w=3.12,h=1.31,y=-.04,n=64,angle=u=>(u-.5)*w/r-PI/2;const P=(u,v)=>V(r*Math.sin(angle(u)),y+(v-.5)*h,r*Math.cos(angle(u)));const N=u=>V(Math.sin(angle(u)),0,Math.cos(angle(u)));for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;m.quad(P(a,0),P(b,0),P(b,1),P(a,1),C.ivory,[N(a),N(b),N(b),N(a)],[[a,0],[b,0],[b,1],[a,1]],1);}}else logo(m,0,-.04,0,1.10,.73,.585);
   }
   function mousepad(m,custom=false){
     plate(m,rounded(1.78,1.25,.115,0),.052,C.dark,C.rubber,C.dark);
