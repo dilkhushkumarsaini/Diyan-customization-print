@@ -183,10 +183,121 @@ function productFeedback(node,text,state){if(!node)return;node.textContent=text;
 // Product thumbnails are read from the existing customer storefront; no substitute assets.
 function loadStorefrontPhotos(){return new Promise(resolve=>{const result=new Map(),frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-same-origin');frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;Object.assign(frame.style,{position:'fixed',left:'-10000px',top:'0',width:'1100px',height:'780px',visibility:'hidden',pointerEvents:'none'});let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);frame.remove();resolve(result);};const timer=setTimeout(finish,15000);frame.onload=()=>{try{const doc=frame.contentDocument;for(const card of doc.querySelectorAll('.product')){const name=card.querySelector('h3')?.textContent.trim();const photo=card.querySelector('.product-picture > span:first-child');if(!name||!photo)continue;const style=frame.contentWindow.getComputedStyle(photo);if(style.backgroundImage==='none')continue;result.set(name,{backgroundImage:style.backgroundImage,backgroundSize:style.backgroundSize,backgroundPosition:style.backgroundPosition,backgroundRepeat:style.backgroundRepeat,backgroundColor:style.backgroundColor,aspectRatio:photo.offsetWidth&&photo.offsetHeight?photo.offsetWidth+" / "+photo.offsetHeight:"1 / 1"});}}catch(e){console.warn('Storefront photos unavailable',e);}finish();};frame.src=new URL('index.html',location.href).href;document.body.append(frame);});}
 
-function inventoryEditor(name,detail,thumbnail,originalPhotos){const panel=document.createElement('details');panel.style.cssText='border:1px solid #444;border-radius:9px;padding:12px;margin-top:6px';const summary=document.createElement('summary');summary.textContent='Edit photo, size, colour & quantity';summary.style.cursor='pointer';panel.append(summary);let photo=detail?.photo||'',rev=Number(detail?.rev||0);const initial=detail?.variants||[];const hint=document.createElement('p');hint.className='small';hint.textContent='Available quantity (pending orders reserve stock). Leave size and colour blank for a standard product. Existing photos remain unless you change them.';panel.append(hint);const photoLabel=document.createElement('label');photoLabel.textContent='Product photo (gallery)';const file=document.createElement('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';photoLabel.append(file);const reset=document.createElement('button');reset.type='button';reset.className='gray';reset.textContent='Use original storefront photo';const preview=document.createElement('div');preview.style.cssText='max-width:128px;aspect-ratio:1;background-size:cover;background-position:center;border-radius:8px;margin:6px 0';preview.hidden=!photo;if(photo)preview.style.backgroundImage='url('+JSON.stringify(photo)+')';panel.append(photoLabel,reset,preview);const rows=document.createElement('div');panel.append(rows);const editorRows=[];const feedback=document.createElement('p');feedback.className='product-feedback';feedback.setAttribute('role','status');const newButton=document.createElement('button');newButton.type='button';newButton.textContent='Add size / colour / quantity';const save=document.createElement('button');save.type='button';save.textContent='Save photo & stock';function markDirty(){productFeedback(feedback,'बदलाव अभी सेव नहीं हुआ है।','pending');}
-function addRow(v={}){if(editorRows.length>=60)return;const line=document.createElement('div');line.style.cssText='border:1px solid #444;border-radius:8px;padding:9px;margin:8px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;align-items:end';function field(labelText,type,value,max){const label=document.createElement('label');label.textContent=labelText;label.style.fontSize='13px';const inp=document.createElement('input');inp.type=type;if(type==='number'){inp.min='0';inp.max='100000';inp.step='1';}else inp.maxLength=max;inp.value=value??'';inp.addEventListener('input',markDirty);label.append(inp);line.append(label);return inp;}const size=field('Size','text',v.size,30),color=field('Colour','text',v.color,30),qty=field('Available qty','number',v.qty);const statusLabel=document.createElement('label');statusLabel.textContent='Stock status';statusLabel.style.fontSize='13px';const active=document.createElement('select');active.style.cssText='display:block;width:100%;padding:10px;background:#090909;color:white;border:1px solid #555;border-radius:7px';active.add(new Option('In Stock','1'));active.add(new Option('Out of Stock','0'));active.value=String(v.active??1);active.onchange=markDirty;statusLabel.append(active);line.append(statusLabel);const remove=document.createElement('button');remove.type='button';remove.className='gray';remove.textContent='Remove option';const obj={size,color,qty,active,line};remove.onclick=()=>{editorRows.splice(editorRows.indexOf(obj),1);line.remove();markDirty();};line.append(remove);editorRows.push(obj);rows.append(line);}
-for(const v of initial)addRow(v);if(!initial.length){const note=document.createElement('p');note.className='small';note.textContent='Quantity tracking is not configured yet. Existing stock is unchanged until you add and save an option.';panel.append(note);}newButton.onclick=()=>{addRow();markDirty();};reset.onclick=()=>{photo='';preview.hidden=true;file.value='';markDirty();};file.onchange=async()=>{const chosen=file.files?.[0];if(!chosen)return;save.disabled=true;try{if(!['image/jpeg','image/png','image/webp'].includes(chosen.type)||chosen.size>20000000)throw Error('Select a JPEG, PNG or WebP photo up to 20 MB.');const bitmap=await createImageBitmap(chosen);const canvas=document.createElement('canvas');let scale=Math.min(1,700/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();let value=canvas.toDataURL('image/webp',0.82);if(value.length>220000)value=canvas.toDataURL('image/jpeg',0.65);if(value.length>220000)throw Error('Photo is too large; choose a smaller image.');photo=value;preview.hidden=false;preview.style.backgroundImage='url('+JSON.stringify(photo)+')';markDirty();}catch(e){productFeedback(feedback,'✕ '+e.message,'error');}finally{save.disabled=false;file.value='';}};
-save.onclick=async()=>{if(!adminToken||productSaves.has(name))return;const variants=editorRows.map(v=>({size:v.size.value.trim(),color:v.color.value.trim(),qty:v.qty.value===''?NaN:Number(v.qty.value),active:Number(v.active.value)}));if(initial.length&&!variants.length){productFeedback(feedback,'Keep at least one option, or set quantity to 0.','error');return;}if(variants.some(v=>!Number.isSafeInteger(v.qty)||v.qty<0||v.qty>100000||/[\/\u0000-\u001f]/.test(v.size+v.color))||new Set(variants.map(v=>[v.size,v.color].filter(Boolean).join(' / '))).size!==variants.length||(variants.length>1&&variants.some(v=>!v.size&&!v.color))){productFeedback(feedback,'Enter a valid quantity and a unique size / colour for each option.','error');return;}productSaves.add(name);save.disabled=true;newButton.disabled=true;const session=adminToken;productFeedback(feedback,'सेव हो रहा है…','pending');try{const result=await api('/admin/product-details','PUT',{name,photo,rev,variants});if(session!==adminToken)return;if(!result.success||!result.details)throw Error('Database confirmation नहीं मिली।');rev=result.details.rev;productFeedback(feedback,'✓ फोटो और स्टॉक डेटाबेस में सेव हो गए।','ok');productFeedback(el('productSaveMessage'),'✓ '+name+' photo & stock saved.','ok');productSaves.delete(name);await loadProducts();}catch(e){productFeedback(feedback,'✕ सेव नहीं हुआ: '+e.message,'error');}finally{productSaves.delete(name);save.disabled=false;newButton.disabled=false;}};panel.append(newButton,save,feedback);return panel;}
+// Keep uploaded product photos small enough for the existing Worker JSON API.
+// Image fallback supports Android WebViews without createImageBitmap/WebP encoding.
+async function prepareProductPhoto(file){
+  if(!file||!(['image/jpeg','image/jpg','image/png','image/webp'].includes(file.type)||(!file.type&&/\.(jpe?g|png|webp)$/i.test(file.name||'')))||file.size>20000000)throw Error('JPEG, PNG या WebP फोटो चुनें (अधिकतम 20 MB)।');
+  let source,objectUrl;
+  try{
+    if(typeof createImageBitmap==='function')try{source=await createImageBitmap(file);}catch{}
+    if(!source){objectUrl=URL.createObjectURL(file);source=new Image();await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(Error('फोटो खुल नहीं रही है। दूसरी फोटो चुनें।'));source.src=objectUrl;});}
+    const width=source.naturalWidth||source.width,height=source.naturalHeight||source.height;
+    if(!width||!height)throw Error('Invalid photo');
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('इस फोन पर फोटो प्रोसेस नहीं हो सकी।');
+    // Standard JPEG works across older browsers and the API; resize only when needed.
+    for(const maxSide of [1000,850,700,550,400,300]){
+      const scale=Math.min(1,maxSide/Math.max(width,height));
+      canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);
+      for(const quality of [.88,.78,.65,.52,.4]){
+        const value=canvas.toDataURL('image/jpeg',quality);
+        if(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value)&&value.length<=90000)return value;
+      }
+    }
+    throw Error('फोटो का आकार कम नहीं हो सका। दूसरी फोटो चुनें।');
+  }finally{if(source?.close)source.close();if(objectUrl)URL.revokeObjectURL(objectUrl);}
+}
+function productPhotoStyle(target,photo,original){
+  target.style.backgroundImage='';target.style.backgroundSize='';target.style.backgroundPosition='';target.style.backgroundRepeat='';target.style.backgroundColor='';target.style.aspectRatio='1 / 1';
+  if(photo){Object.assign(target.style,{backgroundImage:'url('+JSON.stringify(photo)+')',backgroundSize:'contain',backgroundPosition:'center',backgroundRepeat:'no-repeat',backgroundColor:'#fff'});target.textContent='';}
+  else if(original){Object.assign(target.style,original);target.textContent='';}
+  else target.textContent='No storefront photo';
+}
+const normalizeVariants=variants=>(Array.isArray(variants)?variants:[]).map(v=>({size:String(v.size??''),color:String(v.color??''),qty:Number(v.qty),active:Number(v.active)}));
+const variantFingerprint=variants=>JSON.stringify(normalizeVariants(variants).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
+async function checkPublicPhoto(name,expected){
+  for(let i=0;i<3;i++){
+    try{const response=await fetch(SERVER+'/catalog',{cache:'no-store',credentials:'omit'});if(response.ok){const data=await response.json();if(Array.isArray(data.products)&&data.products.some(p=>p.name===name)&&(data.details?.[name]?.photo||'')===expected)return true;}}catch{}
+    if(i<2)await new Promise(resolve=>setTimeout(resolve,750));
+  }
+  return false;
+}
+function notifyStorefrontPhoto(){try{localStorage.setItem('diyan_catalog_changed',String(Date.now()));}catch{}}
+function inventoryEditor(name,detail,thumbnail,originalPhotos){
+  const panel=document.createElement('details');panel.style.cssText='border:1px solid #444;border-radius:9px;padding:12px;margin-top:6px';
+  const summary=document.createElement('summary');summary.textContent='फोटो बदलें / Size, colour & quantity';summary.style.cursor='pointer';panel.append(summary);
+  let savedPhoto=detail?.photo||'',photo=savedPhoto,initial=normalizeVariants(detail?.variants),original=null,processing=false,busy=false,stockDirty=false;
+  const photoLabel=document.createElement('label');photoLabel.textContent='नई Product photo (Gallery से चुनें)';
+  const file=document.createElement('input');file.type='file';file.accept='image/*';photoLabel.append(file);
+  const preview=document.createElement('div');preview.style.cssText='width:160px;max-width:100%;aspect-ratio:1;border-radius:8px;margin:8px 0;display:grid;place-items:center;border:1px solid #555;overflow:hidden;color:#aaa;font-size:12px';preview.setAttribute('role','img');preview.setAttribute('aria-label',name+' photo preview');
+  const reset=document.createElement('button');reset.type='button';reset.className='gray';reset.textContent='Original photo वापस रखें';
+  const photoSave=document.createElement('button');photoSave.type='button';photoSave.textContent='फोटो Save करें';
+  const photoFeedback=document.createElement('p');photoFeedback.className='product-feedback';photoFeedback.setAttribute('role','status');photoFeedback.setAttribute('aria-live','polite');
+  const verify=document.createElement('button');verify.type='button';verify.className='gray';verify.textContent='ग्राहक वेबसाइट में फिर जाँचें';verify.hidden=true;
+  panel.append(photoLabel,preview,reset,photoSave,photoFeedback,verify);
+  const hint=document.createElement('p');hint.className='small';hint.textContent='Stock अलग से Save करें। Pending orders की quantity सुरक्षित रखने के लिए ताजा inventory जाँची जाती है।';panel.append(hint);
+  const rows=document.createElement('div');panel.append(rows);const editorRows=[];
+  const feedback=document.createElement('p');feedback.className='product-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
+  const newButton=document.createElement('button');newButton.type='button';newButton.textContent='Add size / colour / quantity';
+  const stockSave=document.createElement('button');stockSave.type='button';stockSave.textContent='Stock Save करें';
+  function showPreview(){productPhotoStyle(preview,photo,original);}
+  function updateControls(){file.disabled=reset.disabled=processing||busy;photoSave.disabled=processing||busy||photo===savedPhoto;stockSave.disabled=processing||busy||!stockDirty;newButton.disabled=busy||processing;for(const node of rows.querySelectorAll('input,select,button'))node.disabled=busy||processing;}
+  function markStockDirty(){stockDirty=true;productFeedback(feedback,'Stock अभी सेव नहीं हुआ है।','pending');updateControls();}
+  function markPhotoDirty(){verify.hidden=true;showPreview();productFeedback(photoFeedback,photo===savedPhoto?'':'नई फोटो तैयार है — फोटो Save करें।',photo===savedPhoto?'':'pending');updateControls();}
+  originalPhotos.then(map=>{original=map.get(name);if(panel.isConnected){showPreview();productPhotoStyle(thumbnail,savedPhoto,original);}});
+  showPreview();if(savedPhoto)productPhotoStyle(thumbnail,savedPhoto,original);
+function addRow(v={}){if(editorRows.length>=60)return;const line=document.createElement('div');line.style.cssText='border:1px solid #444;border-radius:8px;padding:9px;margin:8px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;align-items:end';function field(labelText,type,value,max){const label=document.createElement('label');label.textContent=labelText;label.style.fontSize='13px';const inp=document.createElement('input');inp.type=type;if(type==='number'){inp.min='0';inp.max='100000';inp.step='1';}else inp.maxLength=max;inp.value=value??'';inp.addEventListener('input',markStockDirty);label.append(inp);line.append(label);return inp;}const size=field('Size','text',v.size,30),color=field('Colour','text',v.color,30),qty=field('Available qty','number',v.qty);const statusLabel=document.createElement('label');statusLabel.textContent='Stock status';statusLabel.style.fontSize='13px';const active=document.createElement('select');active.style.cssText='display:block;width:100%;padding:10px;background:#090909;color:white;border:1px solid #555;border-radius:7px';active.add(new Option('In Stock','1'));active.add(new Option('Out of Stock','0'));active.value=String(v.active??1);active.onchange=markStockDirty;statusLabel.append(active);line.append(statusLabel);const remove=document.createElement('button');remove.type='button';remove.className='gray';remove.textContent='Remove option';const obj={size,color,qty,active,line};remove.onclick=()=>{editorRows.splice(editorRows.indexOf(obj),1);line.remove();markStockDirty();};line.append(remove);editorRows.push(obj);rows.append(line);}
+  for(const v of initial)addRow(v);
+  if(!initial.length){const note=document.createElement('p');note.className='small';note.textContent='Quantity tracking not configured. Existing stock remains unchanged unless you add options and save stock.';panel.append(note);}
+  newButton.onclick=()=>{addRow();markStockDirty();};
+  reset.onclick=()=>{photo='';file.value='';markPhotoDirty();};
+  file.onchange=async()=>{const chosen=file.files?.[0];if(!chosen||processing||busy)return;processing=true;verify.hidden=true;updateControls();productFeedback(photoFeedback,'फोटो तैयार हो रही है…','pending');
+    try{photo=await prepareProductPhoto(chosen);markPhotoDirty();}
+    catch(e){productFeedback(photoFeedback,'✕ '+e.message,'error');}
+    finally{processing=false;file.value='';updateControls();}
+  };
+  async function currentDetails(){const response=await api('/admin/products');if(!Array.isArray(response.products)||!response.products.some(p=>p.name===name))throw Error('Product अब मौजूद नहीं है। Refresh करें।');return response.details?.[name]||{photo:'',rev:0,variants:[]};}
+  async function persist(kind){
+    if(!adminToken||busy||processing||productSaves.has(name))return;
+    const isPhoto=kind==='photo',status=isPhoto?photoFeedback:feedback;
+    const draft=photo;
+    const variants=editorRows.map(v=>({size:v.size.value.trim(),color:v.color.value.trim(),qty:v.qty.value===''?NaN:Number(v.qty.value),active:Number(v.active.value)}));
+    if(!isPhoto){
+      if(initial.length&&!variants.length){productFeedback(feedback,'Keep at least one option, or set quantity to 0.','error');return;}
+      if(variants.some(v=>!Number.isSafeInteger(v.qty)||v.qty<0||v.qty>100000||/[\/\u0000-\u001f]/.test(v.size+v.color))||new Set(variants.map(v=>[v.size,v.color].filter(Boolean).join(' / '))).size!==variants.length||(variants.length>1&&variants.some(v=>!v.size&&!v.color))){productFeedback(feedback,'Enter a valid quantity and a unique size / colour for each option.','error');return;}
+    }
+    busy=true;productSaves.add(name);updateControls();const session=adminToken;productFeedback(status,'सेव हो रहा है…','pending');
+    let committed=false;
+    try{
+      const current=await currentDetails();if(session!==adminToken)return;
+      const livePhoto=current.photo||'',liveVariants=normalizeVariants(current.variants),rev=Number(current.rev??0);
+      if(!Number.isSafeInteger(rev)||rev<0)throw Error('Database revision नहीं मिली। Refresh करें।');
+      if(isPhoto&&livePhoto!==savedPhoto)throw Error('फोटो किसी दूसरे session में बदल गई है। Refresh करके फिर कोशिश करें।');
+      if(!isPhoto&&variantFingerprint(liveVariants)!==variantFingerprint(initial))throw Error('Stock बदल गया है (नया order या बदलाव)। Refresh करके दोबारा quantity डालें।');
+      const expectedPhoto=isPhoto?draft:livePhoto,expectedVariants=isPhoto?liveVariants:variants;
+      await api('/admin/product-details','PUT',{name,photo:expectedPhoto,rev,variants:expectedVariants});
+      if(session!==adminToken)return;
+      const result=await currentDetails();if(session!==adminToken)return;
+      if((result.photo||'')!==expectedPhoto||Number(result.rev)<=rev)throw Error('Database पुष्टि नहीं मिली। दोबारा Save करने से पहले Refresh करें।');
+      if(!isPhoto&&variantFingerprint(result.variants)!==variantFingerprint(expectedVariants))throw Error('Stock verification नहीं मिली। Refresh करें।');
+      committed=true;
+      if(isPhoto){savedPhoto=photo=expectedPhoto;showPreview();productPhotoStyle(thumbnail,savedPhoto,original);}
+      else{initial=normalizeVariants(result.variants);stockDirty=false;if(photo===savedPhoto){savedPhoto=photo=expectedPhoto;showPreview();productPhotoStyle(thumbnail,savedPhoto,original);}else savedPhoto=expectedPhoto;}
+      notifyStorefrontPhoto();
+      if(isPhoto){
+        productFeedback(status,'✓ फोटो डेटाबेस में सेव — ग्राहक वेबसाइट जाँच रहे हैं…','pending');
+        const synced=await checkPublicPhoto(name,expectedPhoto);if(session!==adminToken)return;
+        verify.hidden=synced;productFeedback(status,synced?'✓ फोटो सेव हो गई और ग्राहक वेबसाइट में भी उपलब्ध है।':'✓ फोटो डेटाबेस में सेव है, लेकिन ग्राहक वेबसाइट से अभी पुष्टि नहीं मिली। फिर जाँचें।',synced?'ok':'pending');
+      }else productFeedback(status,'✓ Stock डेटाबेस में सेव हो गया।','ok');
+      productFeedback(el('productSaveMessage'),'✓ '+name+(isPhoto?' फोटो सेव':' stock saved'),'ok');
+    }catch(e){if(session===adminToken)productFeedback(status,(committed?'✓ डेटाबेस में सेव, पुष्टि लंबित: ':'✕ सेव की पुष्टि नहीं हुई: ')+e.message,'error');}
+    finally{busy=false;productSaves.delete(name);updateControls();}
+  }
+  photoSave.onclick=()=>persist('photo');stockSave.onclick=()=>persist('stock');
+  verify.onclick=async()=>{verify.disabled=true;const synced=await checkPublicPhoto(name,savedPhoto);productFeedback(photoFeedback,synced?'✓ ग्राहक वेबसाइट में नई फोटो उपलब्ध है।':'ग्राहक वेबसाइट से अभी पुष्टि नहीं मिली।',synced?'ok':'pending');verify.hidden=synced;verify.disabled=false;};
+  panel.append(newButton,stockSave,feedback);updateControls();return panel;
+}
 
 async function loadProducts(){
   if(productSaves.size)return;
@@ -219,7 +330,7 @@ async function loadProducts(){
       finally{productSaves.delete(p.name);price.disabled=save.disabled=toggle.disabled=false;}
     }
     save.onclick=()=>persist(Number(price.value),p.active,true);toggle.onclick=()=>persist(p.price,p.active===0?1:0,false);
-    const photo=document.createElement('div');photo.setAttribute('role','img');photo.setAttribute('aria-label',p.name+' customer storefront photo');Object.assign(photo.style,{width:'128px',aspectRatio:'1 / 1',borderRadius:'10px',border:'1px solid #444',display:'grid',placeItems:'center',fontSize:'12px',color:'#aaa',overflow:'hidden'});photo.textContent='Loading photo…';photosPromise.then(map=>{if(!row.isConnected)return;const style=detail.photo?{backgroundImage:'url('+JSON.stringify(detail.photo)+')',backgroundSize:'cover',backgroundPosition:'center',backgroundRepeat:'no-repeat'}:map.get(p.name);if(style){Object.assign(photo.style,style);photo.textContent='';}else{photo.textContent='No storefront photo';photo.setAttribute('aria-label',p.name+' has no storefront photo');}});controls.append(price,save,toggle);row.append(photo,title,saved,controls,feedback,inventoryEditor(p.name,detail,photo,photosPromise));box.append(row);
+    const photo=document.createElement('div');photo.setAttribute('role','img');photo.setAttribute('aria-label',p.name+' customer storefront photo');Object.assign(photo.style,{width:'128px',aspectRatio:'1 / 1',borderRadius:'10px',border:'1px solid #444',display:'grid',placeItems:'center',fontSize:'12px',color:'#aaa',overflow:'hidden'});photo.textContent='Loading photo…';controls.append(price,save,toggle);row.append(photo,title,saved,controls,feedback,inventoryEditor(p.name,detail,photo,photosPromise));box.append(row);
   }
 }
 async function addProduct(){
