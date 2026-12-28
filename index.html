@@ -1730,7 +1730,7 @@ document.getElementById("productDialog").addEventListener("click",function(event
     const a=$("custom-"+k);a.addEventListener("click",e=>{e.preventDefault();window.openDesignStudio(k,true);});
   });
   $("quickCustom").addEventListener("click",e=>{e.preventDefault();if(activeGallery)window.openDesignStudio(activeGallery.key,true);});
-  $("openDesignStudio").addEventListener("click",()=>window.openDesignStudio("tshirt"));
+  $("openDesignStudio").addEventListener("click",()=>window.openDesignStudio(Array.from($("designProduct").options).find(o=>!o.disabled)?.value||"mug"));
   $("designClose").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("close",()=>{flatMode();clearPrepared();});
   select.addEventListener("change",()=>updateProduct(select.value));
@@ -2262,6 +2262,23 @@ byId('diyanProductPhotoClose').onclick=()=>dialog.close();byId('diyanProductPhot
 function render(){for(const card of document.querySelectorAll('.product')){const name=card.querySelector('h3')?.textContent.trim(),picture=card.querySelector('.product-picture');if(!name||!picture)continue;const list=galleries.get(name)||[];let b=card.querySelector('.diyan-real-gallery-button');if(!b&&list.length){b=document.createElement('button');b.type='button';b.className='diyan-real-gallery-button';b.onclick=()=>{activeName=name;byId('diyanProductPhotoTitle').textContent=name;show(0);dialog.showModal();};picture.after(b);}if(b){b.hidden=!list.length;b.textContent='View product photos ('+list.length+')';}}}
 async function refresh(){if(busy)return;busy=true;try{const r=await fetch(PAYMENT_SERVER+'/catalog',{cache:'no-store'});if(!r.ok)return;const d=await r.json(),next=new Map();for(const [name,detail] of Object.entries(d.details||{})){const list=(Array.isArray(detail.photos)?detail.photos:[detail.photo]).filter(valid);if(list.length)next.set(name,list);}galleries=next;render();if(dialog.open)show(index);}catch{}finally{busy=false;}}
 refresh();setInterval(()=>{if(!document.hidden){render();refresh();}},20000);window.addEventListener('focus',refresh);window.addEventListener('storage',e=>{if(e.key==='diyan_catalog_changed')refresh();});window.addEventListener('online',refresh);
+})();
+</script>
+<style>
+#personalized-gifts > .keychain-grid,#mouse-pads > .keychain-grid{grid-template-columns:minmax(0,1fr);max-width:350px}
+</style>
+<script>
+// DIYAN product priority: keep the original cards and all existing click handlers.
+(()=>{const byId=id=>document.getElementById(id),mugs=byId('personalized-gifts'),keys=byId('keychains'),apparel=byId('products');
+if(mugs&&keys&&apparel&&mugs.parentNode===keys.parentNode&&keys.parentNode===apparel.parentNode){
+ const grid=mugs.querySelector('.keychain-grid'),mouse=Array.from(grid?.querySelectorAll('.product')||[]).find(c=>c.querySelector('h3')?.textContent.trim()==='Custom Mouse Pad');
+ if(mouse){const section=document.createElement('section');section.id='mouse-pads';const head=mugs.querySelector('.section-head').cloneNode(true);head.querySelector('h2').textContent='Custom Mouse Pads.';const newGrid=document.createElement('div');newGrid.className='keychain-grid';newGrid.append(mouse);section.append(head,newGrid);apparel.after(section);mugs.querySelector('h2').textContent='Custom Photo Mugs.';for(const link of document.querySelectorAll('a.category[href="#personalized-gifts"]'))if(link.textContent.trim()==='Mouse Pads')link.href='#mouse-pads';}
+ apparel.before(mugs,keys);
+}
+const categories=byId('categories')?.querySelector('.categories');if(categories){const one=[...categories.querySelectorAll('a')].find(a=>a.textContent.trim()==='Mugs'),two=categories.querySelector('a[href="#keychains"]'),three=[...categories.querySelectorAll('a')].find(a=>a.textContent.includes('T-Shirt'));if(one&&two&&three)categories.prepend(one,two,three);}
+for(const link of document.querySelectorAll('a[href="#products"]'))if(['Products','Shop the collection'].includes(link.textContent.trim()))link.href='#personalized-gifts';
+for(const link of document.querySelectorAll('a[href="#personalized-gifts"]'))if(link.textContent.trim()==='Mugs & Mouse Pads')link.textContent='Mugs';
+const select=byId('designProduct');if(select){const selected=select.value;for(const key of ['tshirt','rectangle','round','mug']){const option=Array.from(select.options).find(o=>o.value===key);if(option)select.prepend(option);}select.value=selected;}
 })();
 </script>
 </body>
