@@ -1,0 +1,3 @@
+'use strict';
+self.addEventListener('push',event=>{event.waitUntil(self.registration.showNotification('DIYAN reminder',{body:'Your DIYAN bag or order may need your attention. Open DIYAN to check.',tag:'diyan-reminder',data:{url:new URL('./',self.registration.scope).href}}));});
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const target=new URL('./',self.registration.scope).href;for(const client of await self.clients.matchAll({type:'window',includeUncontrolled:true})){if(client.url.startsWith(target)&&'focus'in client){await client.focus();return;}}await self.clients.openWindow(target);})());});
